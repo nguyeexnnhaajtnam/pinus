@@ -18,3 +18,7 @@ apps/mobile/android/local.properties
 .vscode/
 infrastructure/data/
 *.log
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

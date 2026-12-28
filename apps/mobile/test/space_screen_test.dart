@@ -1,0 +1,31 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pinus_mobile/app/app.dart';
+import 'package:pinus_mobile/core/auth/auth_controller.dart';
+import 'package:pinus_mobile/core/auth/secure_token_storage.dart';
+import 'package:pinus_mobile/core/config/app_config.dart';
+
+void main() {
+  testWidgets('default build shows Space with development sign-in disabled', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            AppConfig(apiBaseUrl: Uri.parse('http://127.0.0.1:8000')),
+          ),
+          secureTokenStorageProvider.overrideWithValue(
+            InMemorySecureTokenStorage(),
+          ),
+        ],
+        child: const PinusApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Space'), findsOneWidget);
+    expect(find.text('Sign-in is unavailable in this build.'), findsOneWidget);
+    expect(find.text('Development sign-in'), findsNothing);
+  });
+}

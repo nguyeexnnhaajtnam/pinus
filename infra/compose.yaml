@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: pinus_dev
+      POSTGRES_USER: pinus
+      POSTGRES_PASSWORD: pinus
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pinus_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pinus", "-d", "pinus_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  pinus_dev:

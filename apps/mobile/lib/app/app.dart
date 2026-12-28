@@ -9,7 +9,11 @@ class PinusApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Pinus',
-      theme: ThemeData(colorSchemeSeed: Colors.green, useMaterial3: true),
+      theme: ThemeData(colorSchemeSeed: const Color(0xFF875747)),
+      darkTheme: ThemeData(
+        colorSchemeSeed: const Color(0xFF875747),
+        brightness: Brightness.dark,
+      ),
       routerConfig: ref.watch(routerProvider),
     );
   }

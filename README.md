@@ -1,5 +1,7 @@
 # Pinus
 
+For the current FastAPI foundation, see [Phase 1A local development](#phase-1a-local-development).
+
 Pinus is a Flutter mobile application backed by a NestJS modular monolith. This repository currently provides the local technical foundation only.
 
 ## Supported toolchain
@@ -81,3 +83,44 @@ docker compose --env-file infrastructure/.env -f infrastructure/docker-compose.y
 ```
 
 Local volumes persist between restarts. Removing a volume destroys local data and is intentionally not part of the setup workflow.
+## Phase 1A local development
+
+The Flutter app and FastAPI foundation live in this repository. The older NestJS instructions
+below apply to the legacy backend.
+
+From the repository root, start PostgreSQL with
+`docker compose -f infra/compose.yaml up -d --wait`. Copy the root `.env.example` to
+`apps/api/.env.pinus`. The included credentials are for the loopback development instance only.
+Set `PINUS_DATABASE_URL` with the `postgresql+asyncpg` driver. Use a separate disposable database
+for database tests. Provide production settings through the deployment secret store.
+
+From `apps/api`, run `uv sync --locked` and
+`uv run --locked uvicorn app.main:create_app --factory --no-access-log`.
+The API listens at port 8000 and exposes `/health` and `/ready`.
+Run `uv run --locked ruff check app tests alembic`,
+`uv run --locked ruff format --check app tests alembic`, and `uv run --locked pytest`.
+For the Phase 1B schema and disposable database tests, see [database design](docs/DATABASE_DESIGN.md).
+
+From `apps/mobile`, run `flutter pub get --enforce-lockfile`, `flutter analyze`, and `flutter test`.
+Windows native plugin setup requires symlink support.
+Run the app with `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000` on the Android
+emulator and start Uvicorn with `--host 0.0.0.0` if the emulator cannot reach the loopback listener.
+Use the host address appropriate to your platform.
+
+See [architecture](docs/ARCHITECTURE.md) and [progress](docs/PROGRESS.md).
+
+## Phase 2 development workflow
+
+Apply `uv run --locked alembic upgrade head` to your disposable development database. In
+`apps/api/.env.pinus` set `PINUS_ENVIRONMENT=development` and `PINUS_DEV_CREDENTIALS` to a JSON
+object mapping test UUIDs to distinct randomly generated secrets. Generate one secret per test
+user with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Keep these values in
+the ignored local environment file. Start FastAPI with the command above.
+
+Add `--dart-define=PINUS_DEV_SIGN_IN=true` to the Flutter run command. Enter one configured
+credential, create a Space, and copy its invitation. Use another device or sign out and sign
+in with a second credential to accept it. For the automated suite, point
+`PINUS_TEST_DATABASE_URL` at an upgraded disposable loopback database named `pinus_phase1b`.
+The HTTP integration fixture starts Uvicorn on a loopback ephemeral port.
+
+See [API contracts](docs/API_CONTRACTS.md) and [security model](docs/SECURITY_MODEL.md).
