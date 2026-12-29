@@ -1,5 +1,17 @@
 # Pinus progress
 
+## Space thumbnail grid
+
+Space shows photos, videos, notes, and places as square tiles in a fixed three-column grid with
+12-pixel gaps, grouped into today, this week, and earlier months. Dates and captions moved to
+memory details. All tiles share the squircle in `apps/mobile/lib/app/squircle.dart`.
+
+The shape was fitted to the supplied Instagram Instants screenshot, which is not stored here.
+Average mismatch, as a share of half the tile width, was 0.7% for the chosen curve, 1.2% to 1.4%
+for the best plain superellipse (exponent 3.4), 2.1% for the best `ClipRSuperellipse` radius, and
+3.2% for an exponent of 4. 67 Flutter tests passed, and all four kinds of tile and video playback
+worked on an Android emulator against the live API.
+
 ## Google and Apple sign-in
 
 The branch includes `main` at `8fcde7e`. Its Flutter provider adapters now sit behind the Cherry
@@ -30,7 +42,7 @@ onboarding, memory details, invitation, and settings screens. Colors are defined
   Development sign-in, Space creation, invitation copy, photo display, editing, deletion, offline
   refresh, theme persistence, and sign-out worked.
   [Emulator captures](design/cherry-milk/android-emulator) show it. The second member and the
-  photos were added through the API, so the photo picker and video playback were not exercised.
+  photos were added through the API, so the photo picker was not exercised.
 
 Map is a shell. It lists the markers returned by `GET /map` with selection and a preview, and
 states that the map is unavailable. MapLibre, clustering, and choosing a location on a map remain.

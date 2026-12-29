@@ -11,6 +11,18 @@ final _accessUrl = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
+/// What a preview offers besides the picture.
+enum MediaControls {
+  /// Playback and retry.
+  full,
+
+  /// A play mark and retry, for tiles that open the memory when tapped.
+  tile,
+
+  /// Nothing, for small previews.
+  none,
+}
+
 /// Fills its parent with one attachment. Thumbnails load by default and
 /// [original] requests the full image. Videos always show their thumbnail.
 class MemoryMedia extends ConsumerWidget {
@@ -19,14 +31,12 @@ class MemoryMedia extends ConsumerWidget {
     required this.space,
     required this.asset,
     this.original = false,
-    this.interactive = true,
+    this.controls = MediaControls.full,
   });
   final String space;
   final Map<String, dynamic> asset;
   final bool original;
-
-  /// When false, hides playback and retry controls for small previews.
-  final bool interactive;
+  final MediaControls controls;
 
   static bool isVideo(Map<String, dynamic> asset) =>
       (asset['mime_type'] as String? ?? '').startsWith('video/');
@@ -47,12 +57,21 @@ class MemoryMedia extends ConsumerWidget {
     final failed = ColoredBox(
       color: colors.surfaceContainerHighest,
       child: Center(
-        child: interactive
-            ? TextButton(
-                onPressed: () => ref.invalidate(_accessUrl(key)),
-                child: const Text('Retry preview'),
-              )
-            : Icon(Icons.broken_image_outlined, color: colors.onSurfaceVariant),
+        child: switch (controls) {
+          MediaControls.full => TextButton(
+            onPressed: () => ref.invalidate(_accessUrl(key)),
+            child: const Text('Retry preview'),
+          ),
+          MediaControls.tile => IconButton(
+            tooltip: 'Retry preview',
+            onPressed: () => ref.invalidate(_accessUrl(key)),
+            icon: const Icon(Icons.refresh),
+          ),
+          MediaControls.none => Icon(
+            Icons.broken_image_outlined,
+            color: colors.onSurfaceVariant,
+          ),
+        },
       ),
     );
     return ref
@@ -70,31 +89,49 @@ class MemoryMedia extends ConsumerWidget {
                 cacheWidth: key.$3 && pixels.isFinite && pixels >= 1
                     ? pixels.round()
                     : 384,
+                excludeFromSemantics: controls != MediaControls.full,
                 semanticLabel: video ? 'Video preview' : 'Photo',
                 loadingBuilder: (_, child, progress) =>
                     progress == null ? child : placeholder,
                 errorBuilder: (_, _, _) => failed,
               );
-              if (!video || !interactive) return image;
+              if (!video || controls == MediaControls.none) return image;
               return Stack(
                 fit: StackFit.expand,
                 children: [
                   image,
-                  Center(
-                    child: IconButton.filled(
-                      tooltip: 'Play video',
-                      style: IconButton.styleFrom(
-                        backgroundColor: colors.surface,
-                        foregroundColor: colors.onSurface,
-                        minimumSize: const Size.square(48),
+                  if (controls == MediaControls.tile)
+                    Center(
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colors.surface,
+                        ),
+                        child: Icon(
+                          Icons.play_arrow,
+                          size: 20,
+                          color: colors.onSurface,
+                        ),
                       ),
-                      icon: const Icon(Icons.play_arrow),
-                      onPressed: () => showDialog<void>(
-                        context: context,
-                        builder: (context) => _VideoPreview(space, id),
+                    )
+                  else
+                    Center(
+                      child: IconButton.filled(
+                        tooltip: 'Play video',
+                        style: IconButton.styleFrom(
+                          backgroundColor: colors.surface,
+                          foregroundColor: colors.onSurface,
+                          minimumSize: const Size.square(48),
+                        ),
+                        icon: const Icon(Icons.play_arrow),
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (context) => _VideoPreview(space, id),
+                        ),
                       ),
                     ),
-                  ),
                 ],
               );
             },

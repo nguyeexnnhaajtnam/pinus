@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pinus_mobile/app/squircle.dart';
 import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
 import 'package:pinus_mobile/features/content/memory_media.dart';
@@ -131,14 +132,13 @@ class _MapViewState extends ConsumerState<MapView> {
         child: Row(
           children: [
             if (thumbnail != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+              SquircleClip(
                 child: SizedBox.square(
                   dimension: 64,
                   child: MemoryMedia(
                     space: widget.space,
                     asset: {'id': thumbnail},
-                    interactive: false,
+                    controls: MediaControls.none,
                   ),
                 ),
               ),

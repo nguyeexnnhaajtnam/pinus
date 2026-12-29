@@ -35,32 +35,47 @@ Future<void> _loadFonts() async {
   )..addFont(read('materialicons-regular.otf'))).load();
 }
 
-FakePinus _filled(String imageRoot) => FakePinus()
-  ..imageRoot = imageRoot
-  ..items.addAll([
-    memory(
-      'one',
-      body: 'We got up before the sun and had the whole lake to ourselves.',
-      place: 'Tuyen Lam Lake, Da Lat',
-      media: [
-        {'id': 'lake', 'mime_type': 'image/jpeg', 'width': 960, 'height': 720},
-        {'id': 'hills', 'mime_type': 'image/jpeg', 'width': 960, 'height': 720},
-      ],
-    ),
-    memory(
-      'two',
-      body: 'Remember to come back here when the rain stops.',
-      createdAt: '2026-12-26T19:00:00',
-    ),
-    memory(
-      'three',
-      place: 'Ke Ga Beach',
-      createdAt: '2026-12-20T17:00:00',
-      media: [
-        {'id': 'coast', 'mime_type': 'video/mp4', 'width': 960, 'height': 720},
-      ],
-    ),
-  ]);
+/// Two full rows for today, matching the reference, then older memories.
+FakePinus _filled(String imageRoot) {
+  final now = DateTime.now();
+  String daysAgo(int days) =>
+      DateTime(now.year, now.month, now.day - days).toIso8601String();
+  Map<String, dynamic> asset(String id, [String mime = 'image/jpeg']) => {
+    'id': id,
+    'mime_type': mime,
+    'width': 960,
+    'height': 720,
+  };
+  return FakePinus()
+    ..imageRoot = imageRoot
+    ..items.addAll([
+      memory(
+        'one',
+        body: 'We got up before the sun and had the whole lake to ourselves.',
+        place: 'Tuyen Lam Lake, Da Lat',
+        media: [asset('lake'), asset('hills')],
+        createdAt: daysAgo(0),
+      ),
+      memory('two', media: [asset('hills')], createdAt: daysAgo(0)),
+      memory(
+        'three',
+        place: 'Ke Ga Beach',
+        media: [asset('coast', 'video/mp4')],
+        createdAt: daysAgo(0),
+      ),
+      memory(
+        'four',
+        body: 'Remember to come back here when the rain stops.',
+        createdAt: daysAgo(0),
+      ),
+      memory('five', place: 'Da Lat Market', createdAt: daysAgo(0)),
+      memory('six', media: [asset('lake')], createdAt: daysAgo(0)),
+      memory('seven', media: [asset('coast')], createdAt: daysAgo(3)),
+      memory('eight', media: [asset('lake')], createdAt: daysAgo(3)),
+      memory('nine', body: 'Buy film.', createdAt: daysAgo(4)),
+      memory('ten', media: [asset('hills')], createdAt: daysAgo(45)),
+    ]);
+}
 
 void main() {
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
@@ -110,6 +125,7 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(find.text('Retry preview'), findsNothing);
+        expect(find.byTooltip('Retry preview'), findsNothing);
         await tester.runAsync(() async {
           final render =
               boundary.currentContext!.findRenderObject()!

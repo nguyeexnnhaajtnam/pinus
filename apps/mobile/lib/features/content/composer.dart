@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pinus_mobile/app/squircle.dart';
 import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
 import 'package:pinus_mobile/features/content/memory_media.dart';
@@ -371,13 +372,12 @@ class _ComposerState extends ConsumerState<_Composer> {
     const placeholder = Icon(Icons.image_outlined);
     return SizedBox.square(
       dimension: 48,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+      child: SquircleClip(
         child: switch (attachment) {
           _DraftAttachment(saved: final asset?) => MemoryMedia(
             space: widget.space,
             asset: asset,
-            interactive: false,
+            controls: MediaControls.none,
           ),
           _DraftAttachment(preview: final bytes?) => FutureBuilder(
             future: bytes,

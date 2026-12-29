@@ -28,6 +28,23 @@ String? memoryDate(BuildContext context, Map<String, dynamic> row) {
       : MaterialLocalizations.of(context).formatFullDate(created.toLocal());
 }
 
+/// The heading a memory falls under: today, the last seven days, or its month.
+String? memoryPeriod(
+  BuildContext context,
+  Map<String, dynamic> row,
+  DateTime now,
+) {
+  final created = DateTime.tryParse(
+    row['created_at'] as String? ?? '',
+  )?.toLocal();
+  if (created == null) return null;
+  if (!created.isBefore(DateTime(now.year, now.month, now.day))) return 'Today';
+  if (!created.isBefore(DateTime(now.year, now.month, now.day - 6))) {
+    return 'This week';
+  }
+  return MaterialLocalizations.of(context).formatMonthYear(created);
+}
+
 String? placeLabel(Map? location) => location == null
     ? null
     : location['place_name'] as String? ??

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pinus_mobile/app/squircle.dart';
+import 'package:pinus_mobile/features/content/memory_tile.dart';
 
 import 'support/fake_pinus.dart';
 
@@ -64,6 +66,50 @@ void main() {
       semantics.dispose();
     });
   }
+
+  testWidgets('Space shows every memory kind in one square grid', (
+    tester,
+  ) async {
+    _phone(tester);
+    Map<String, dynamic> asset(String mime) => {
+      'id': mime.split('/').first,
+      'mime_type': mime,
+      'width': 1600,
+      'height': 900,
+    };
+    final today = DateTime.now().toIso8601String();
+    final api = FakePinus()
+      ..items.addAll([
+        memory('a', media: [asset('image/jpeg')], createdAt: today),
+        memory('b', media: [asset('video/mp4')], createdAt: today),
+        memory('c', body: 'Note', createdAt: today),
+        memory('d', place: 'Da Lat', createdAt: today),
+      ]);
+    await tester.pumpWidget(pinusApp(api));
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsOneWidget);
+    final tiles = find.byType(MemoryTile);
+    expect(tiles, findsNWidgets(4));
+    final rects = [for (var i = 0; i < 4; i++) tester.getRect(tiles.at(i))];
+    for (final rect in rects) {
+      expect(rect.width, moreOrLessEquals(rect.height));
+    }
+    expect(rects[1].left - rects[0].right, moreOrLessEquals(12));
+    expect(rects[2].top, rects[0].top);
+    expect(rects[3].left, rects[0].left);
+    expect(rects[3].top - rects[0].bottom, moreOrLessEquals(12));
+    expect(
+      find.descendant(
+        of: tiles,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Material && widget.shape is SquircleBorder,
+        ),
+      ),
+      findsNWidgets(4),
+    );
+    // Previews cannot load here, so media tiles offer a retry.
+    expect(find.byTooltip('Retry preview'), findsNWidgets(2));
+  });
 
   testWidgets('large text does not overflow', (tester) async {
     _phone(tester);

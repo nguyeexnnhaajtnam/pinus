@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
-import 'package:pinus_mobile/features/content/memory_media.dart';
 import 'package:pinus_mobile/features/content/memory_screen.dart';
+import 'package:pinus_mobile/features/content/memory_tile.dart';
 
 class MemoryFeed extends ConsumerStatefulWidget {
   const MemoryFeed({super.key, required this.space});
@@ -68,35 +68,52 @@ class _MemoryFeedState extends ConsumerState<MemoryFeed> {
   @override
   Widget build(BuildContext context) {
     ref.listen(contentRevisionProvider, (_, _) => _load(reset: true));
+    final now = DateTime.now();
+    final groups = <(String?, List<Map<String, dynamic>>)>[];
+    for (final row in _items) {
+      final label = memoryPeriod(context, row, now);
+      if (groups.isEmpty || groups.last.$1 != label) groups.add((label, []));
+      groups.last.$2.add(row);
+    }
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-      sliver: SliverList.builder(
-        itemCount: _items.length + 1,
-        itemBuilder: (context, index) {
-          if (index == _items.length) return _footer();
-          final row = _items[index];
-          final day = memoryDate(context, row);
-          final showDay =
-              day != null &&
-              (index == 0 || memoryDate(context, _items[index - 1]) != day);
-          return Column(
-            key: ValueKey(row['id']),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (showDay)
-                Padding(
-                  padding: EdgeInsets.only(top: index == 0 ? 0 : 8, bottom: 8),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          for (final (index, (label, rows)) in groups.indexed) ...[
+            if (label != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    top: index == 0 ? 8 : 28,
+                    bottom: 16,
+                  ),
                   child: Text(
-                    day,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    label,
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-              _MemoryCard(space: widget.space, row: row),
-            ],
-          );
-        },
+              ),
+            SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+              ),
+              itemCount: rows.length,
+              itemBuilder: (context, index) => MemoryTile(
+                key: ValueKey(rows[index]['id']),
+                space: widget.space,
+                row: rows[index],
+              ),
+            ),
+          ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(top: _items.isEmpty ? 0 : 24),
+              child: _footer(),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -129,78 +146,5 @@ class _MemoryFeedState extends ConsumerState<MemoryFeed> {
       );
     }
     return const SizedBox.shrink();
-  }
-}
-
-class _MemoryCard extends StatelessWidget {
-  const _MemoryCard({required this.space, required this.row});
-  final String space;
-  final Map<String, dynamic> row;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final media = memoryMedia(row);
-    final body = row['body'] as String?;
-    final place = placeLabel(row['location'] as Map?);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => openMemory(context, space, row['id'] as String, row: row),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (media.isNotEmpty)
-              AspectRatio(
-                aspectRatio: MemoryMedia.aspectRatio(media.first).clamp(0.8, 2),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    MemoryMedia(space: space, asset: media.first),
-                    if (media.length > 1)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '1 of ${media.length}',
-                            style: theme.textTheme.labelMedium,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            if (body != null || place != null)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (body != null)
-                      Text(
-                        body,
-                        maxLines: 6,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                    if (body != null && place != null)
-                      const SizedBox(height: 8),
-                    if (place != null) PlaceLine(place),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }
