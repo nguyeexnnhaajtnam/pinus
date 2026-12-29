@@ -11,10 +11,14 @@ import 'package:pinus_mobile/core/auth/secure_token_storage.dart';
 import 'package:pinus_mobile/core/auth/token_pair.dart';
 import 'package:pinus_mobile/core/config/app_config.dart';
 import 'package:pinus_mobile/core/network/dio_provider.dart';
+import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
+import 'package:pinus_mobile/features/auth/development_sign_in.dart';
 
 /// Answers the Pinus HTTP contract from memory.
 class FakePinus implements HttpClientAdapter {
   FakePinus({this.hasSpace = true, this.members = 2});
+
+  static const devCredential = 'dev-credential';
 
   bool hasSpace;
   int members;
@@ -35,6 +39,17 @@ class FakePinus implements HttpClientAdapter {
     requests.add('${options.method} $path');
     if (offline) return _json({}, 503);
     final last = path.split('/').last;
+    if (path == '/auth/dev/sign-in') {
+      return (options.data as Map)['credential'] == devCredential
+          ? _json(
+              const TokenPair(
+                accessToken: 'access',
+                refreshToken: 'refresh',
+              ).toJson(),
+              200,
+            )
+          : _json({}, 401);
+    }
     if (options.method == 'POST' && path == '/spaces') hasSpace = true;
     if (last == 'leave') hasSpace = false;
     if (options.method == 'POST' && last == 'invitations') {
@@ -112,10 +127,20 @@ class _FixedAppearance extends Appearance {
   ThemeMode build() => mode;
 }
 
+class FixedSocialLoginController extends SocialLoginController {
+  FixedSocialLoginController(this.initial);
+  final SocialLoginState initial;
+
+  @override
+  SocialLoginState build() => initial;
+}
+
 Widget pinusApp(
   FakePinus api, {
   ThemeMode mode = ThemeMode.light,
   bool signedIn = true,
+  bool developmentSignIn = false,
+  SocialLoginState? social,
 }) {
   final dio = Dio(BaseOptions(baseUrl: 'http://pinus.test'))
     ..httpClientAdapter = api;
@@ -126,6 +151,11 @@ Widget pinusApp(
       ),
       dioProvider.overrideWithValue(dio),
       authenticatedDioProvider.overrideWithValue(dio),
+      developmentSignInProvider.overrideWithValue(developmentSignIn),
+      if (social != null)
+        socialLoginControllerProvider.overrideWith(
+          () => FixedSocialLoginController(social),
+        ),
       appearanceProvider.overrideWith(() => _FixedAppearance(mode)),
       secureTokenStorageProvider.overrideWithValue(
         InMemorySecureTokenStorage()

@@ -221,9 +221,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('A private place for the memories two people share.'),
-      findsOneWidget,
-    );
+    expect(find.text('Life, together.'), findsOneWidget);
   });
 }

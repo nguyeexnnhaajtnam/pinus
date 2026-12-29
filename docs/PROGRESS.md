@@ -1,5 +1,23 @@
 # Pinus progress
 
+## Sign-in screen redesign
+
+Sign-in now shows the Pinus wordmark, a three-tile composition in the Space squircle, "Life,
+together.", and Google and Apple actions near the bottom. Providers without configuration are
+disabled and named as unavailable. When only one is configured, builds without development sign-in
+hide the other. Terms of Service and Privacy Policy say that they are not published yet.
+
+The development form moved to a bottom sheet. It needs `PINUS_DEV_SIGN_IN=true` and is compiled out
+of release builds: an Android release build with that define contained neither the form's text nor
+its endpoint path.
+
+- `dart analyze` reported no issues and 77 Flutter tests passed.
+- On an Android emulator with the live API, a rejected credential, development sign-in, session
+  restoration after a restart, refresh of an expired access token, and sign-out worked.
+- `01-sign-in-providers-configured.png` in each theme folder shows the enabled buttons with test
+  state. No Google or Apple account has signed in. The OAuth client IDs, provider consoles, and
+  mobile callbacks remain unverified.
+
 ## Space thumbnail grid
 
 Space shows photos, videos, notes, and places as square tiles in a fixed three-column grid with

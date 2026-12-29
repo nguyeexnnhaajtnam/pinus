@@ -9,12 +9,15 @@ import 'package:pinus_mobile/features/auth/domain/social_login.dart';
 
 class SocialLoginState {
   const SocialLoginState({
+    this.checked = false,
     this.googleAvailable = false,
     this.appleAvailable = false,
     this.loadingProvider,
     this.errorMessage,
   });
 
+  /// Whether provider availability is known yet.
+  final bool checked;
   final bool googleAvailable;
   final bool appleAvailable;
   final SocialLoginProvider? loadingProvider;
@@ -23,6 +26,7 @@ class SocialLoginState {
   bool get loading => loadingProvider != null;
 
   SocialLoginState copyWith({
+    bool? checked,
     bool? googleAvailable,
     bool? appleAvailable,
     SocialLoginProvider? loadingProvider,
@@ -30,6 +34,7 @@ class SocialLoginState {
     String? errorMessage,
     bool clearError = false,
   }) => SocialLoginState(
+    checked: checked ?? this.checked,
     googleAvailable: googleAvailable ?? this.googleAvailable,
     appleAvailable: appleAvailable ?? this.appleAvailable,
     loadingProvider: clearLoading
@@ -73,6 +78,7 @@ class SocialLoginController extends Notifier<SocialLoginState> {
     ]);
     if (!ref.mounted) return;
     state = state.copyWith(
+      checked: true,
       googleAvailable: results[0],
       appleAvailable: results[1],
     );

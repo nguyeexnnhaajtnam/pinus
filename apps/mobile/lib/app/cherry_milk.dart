@@ -62,6 +62,14 @@ abstract final class CherryMilk {
     surfaceTint: Colors.transparent,
   );
 
+  /// Google's fixed logo colors: red, blue, yellow, green.
+  static const googleMark = [
+    Color(0xFFEA4335),
+    Color(0xFF4285F4),
+    Color(0xFFFBBC05),
+    Color(0xFF34A853),
+  ];
+
   /// Overrides only the enabled foreground, so disabled buttons keep the
   /// shared disabled treatment.
   static ButtonStyle destructive(BuildContext context) {

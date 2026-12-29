@@ -25,7 +25,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pinus'), findsOneWidget);
-    expect(find.text('Sign-in is unavailable in this build.'), findsOneWidget);
-    expect(find.text('Development sign-in'), findsNothing);
+    expect(
+      find.text('Google and Apple sign-in are unavailable in this build.'),
+      findsOneWidget,
+    );
+    expect(find.text('Dev sign-in'), findsNothing);
   });
 }

@@ -6,12 +6,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
+
 import 'support/fake_pinus.dart';
 
 /// Renders the app to PNG files for design review. Skipped unless requested:
 ///
 /// flutter test test/visual_review_test.dart
-///   --dart-define=PINUS_DEV_SIGN_IN=true
 ///   --dart-define=PINUS_REVIEW_PHOTOS=DIR --dart-define=PINUS_REVIEW_OUT=DIR
 ///
 /// The photo directory must contain lake.jpg, hills.jpg, and coast.jpg.
@@ -100,12 +101,23 @@ void main() {
       final imageRoot = 'http://127.0.0.1:${server.port}';
       final boundary = GlobalKey();
 
-      Future<void> open(FakePinus api, {bool signedIn = true}) async {
+      Future<void> open(
+        FakePinus api, {
+        bool signedIn = true,
+        bool developmentSignIn = false,
+        SocialLoginState? social,
+      }) async {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
           RepaintBoundary(
             key: boundary,
-            child: pinusApp(api, mode: mode, signedIn: signedIn),
+            child: pinusApp(
+              api,
+              mode: mode,
+              signedIn: signedIn,
+              developmentSignIn: developmentSignIn,
+              social: social,
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -142,6 +154,22 @@ void main() {
       try {
         await open(FakePinus(), signedIn: false);
         await capture('01-sign-in');
+
+        // The appearance once both providers are configured.
+        await open(
+          FakePinus(),
+          signedIn: false,
+          social: const SocialLoginState(
+            checked: true,
+            googleAvailable: true,
+            appleAvailable: true,
+          ),
+        );
+        await capture('01-sign-in-providers-configured');
+
+        await open(FakePinus(), signedIn: false, developmentSignIn: true);
+        await tap(find.text('Dev sign-in'));
+        await capture('01-sign-in-development-sheet');
 
         await open(FakePinus(hasSpace: false));
         await capture('02-onboarding');

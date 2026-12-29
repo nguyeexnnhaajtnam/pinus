@@ -9,13 +9,7 @@ import 'package:pinus_mobile/features/auth/data/social_auth_api.dart';
 import 'package:pinus_mobile/features/auth/domain/social_login.dart';
 import 'package:pinus_mobile/features/auth/sign_in_screen.dart';
 
-class FixedSocialLoginController extends SocialLoginController {
-  FixedSocialLoginController(this.initial);
-  final SocialLoginState initial;
-
-  @override
-  SocialLoginState build() => initial;
-}
+import 'support/fake_pinus.dart';
 
 class NoopSocialAuthApi extends SocialAuthApi {
   NoopSocialAuthApi() : super(Dio());
@@ -39,7 +33,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      screen(const SocialLoginState(googleAvailable: true)),
+      screen(const SocialLoginState(checked: true, googleAvailable: true)),
     );
 
     expect(find.text('Continue with Google'), findsOneWidget);

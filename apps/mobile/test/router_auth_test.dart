@@ -35,10 +35,7 @@ void main() {
     await tester.pumpWidget(app(InMemorySecureTokenStorage()));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('A private place for the memories two people share.'),
-      findsOneWidget,
-    );
+    expect(find.text('Life, together.'), findsOneWidget);
   });
 
   testWidgets('restores authenticated routing after restart', (tester) async {

@@ -23,7 +23,7 @@ Riverpod auth controller, Dio interceptor, and single-flight refresh coordinator
 
 Development sign-in proves possession of an explicitly configured high-entropy credential
 mapped to a stable UUID. The request accepts no caller-selected UUID. Production settings
-reject development credentials. The Flutter development form also requires a build define. Treat this as an
+reject development credentials. The Flutter development form also requires a build define and is compiled out of release builds. Treat this as an
 isolated development workflow.
 
 FastAPI manages one session lifecycle for this workflow. Opaque random access and refresh
