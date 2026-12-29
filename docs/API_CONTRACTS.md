@@ -1,6 +1,6 @@
 # Phase 2 API
 
-All routes below except development sign-in and refresh require an access bearer token. Requests
+All routes below except sign-in and refresh require an access bearer token. Requests
 and responses use JSON where a body is present. The error envelope contains
 `error.code`, `error.message`, and `error.request_id`. Responses carry `X-Request-ID` and
 `Cache-Control: no-store`. The API returns 401 for unusable sessions, 404 for private resources
@@ -10,6 +10,8 @@ outside the caller's membership or unusable invitations, 409 for membership conf
 | Method and route | Contract |
 |---|---|
 | `POST /auth/dev/sign-in` | Takes `credential`. Returns a versioned token pair. Route is disabled without development credentials. |
+| `POST /auth/social/google` | Takes `identityToken`. Returns a token pair. Returns 404 without configured Google audiences. |
+| `POST /auth/social/apple` | Takes `identityToken` and `rawNonce`. Returns a token pair. Returns 404 without configured Apple audiences. |
 | `POST /auth/refresh` | Takes `refreshToken`. Returns the replacement `version`, `accessToken`, and `refreshToken`. |
 | `POST /auth/sign-out` | Revokes the current session and returns 204. |
 | `GET /me` | Returns `id`, a default `display_name`, nullable `avatar_ref`, and nullable `active_space_id`. |

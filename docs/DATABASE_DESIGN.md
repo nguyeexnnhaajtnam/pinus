@@ -7,6 +7,7 @@ erDiagram
     USERS ||--o{ MEMORIES : authors
     SPACES ||--o{ MEMORIES : contains
     USERS ||--o{ AUTH_SESSIONS : authenticates
+    USERS ||--o{ AUTH_IDENTITIES : links
     USERS ||--o{ SPACE_INVITATIONS : issues
     SPACES ||--o{ SPACE_INVITATIONS : authorizes
     SPACES ||--o{ MEDIA_ASSETS : owns
@@ -43,6 +44,12 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
         timestamptz deleted_at
+    }
+    AUTH_IDENTITIES {
+        string provider PK
+        string subject PK
+        uuid user_id FK
+        timestamptz created_at
     }
     AUTH_SESSIONS {
         uuid id PK
@@ -106,6 +113,10 @@ Revision `0003` adds the editor, version, place name, ordered feed index, and re
 become media assets. Original authorship remains unchanged during edits. A composite foreign key
 binds the attachment to a memory in the same Space. The reservation UUID uniquely determines
 the staging, validated original, and thumbnail keys. No binary data lives in PostgreSQL.
+
+Revision `0004` adds `auth_identities`, which links a verified Google or Apple subject to a user.
+A transaction-level advisory lock prevents concurrent first sign-ins from creating two users.
+Rolling back to `0003` drops these links, so affected users could no longer reach their accounts.
 
 Phase 3 replaces the original text-or-location check with deferred content checks over the
 memory and its live attachments. They run at commit, after attachment changes have been flushed.

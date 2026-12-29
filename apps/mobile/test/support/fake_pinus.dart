@@ -9,6 +9,7 @@ import 'package:pinus_mobile/app/appearance.dart';
 import 'package:pinus_mobile/core/auth/auth_controller.dart';
 import 'package:pinus_mobile/core/auth/secure_token_storage.dart';
 import 'package:pinus_mobile/core/auth/token_pair.dart';
+import 'package:pinus_mobile/core/config/app_config.dart';
 import 'package:pinus_mobile/core/network/dio_provider.dart';
 
 /// Answers the Pinus HTTP contract from memory.
@@ -120,6 +121,9 @@ Widget pinusApp(
     ..httpClientAdapter = api;
   return ProviderScope(
     overrides: [
+      appConfigProvider.overrideWithValue(
+        AppConfig(apiBaseUrl: Uri.parse('http://pinus.test')),
+      ),
       dioProvider.overrideWithValue(dio),
       authenticatedDioProvider.overrideWithValue(dio),
       appearanceProvider.overrideWith(() => _FixedAppearance(mode)),

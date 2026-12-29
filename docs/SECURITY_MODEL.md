@@ -1,16 +1,30 @@
 # Phase 2 security model
 
+## Google and Apple sign-in
+
+FastAPI verifies identity tokens itself. It accepts RS256 signatures from the provider's published
+keys and requires the expected issuer, a configured audience, subject, issue time, and expiry.
+Apple tokens must also carry the SHA-256 hash of the raw nonce sent with the request. Requests
+that include any other identity field are rejected. Only the provider name and subject are stored.
+Identity tokens and email addresses are neither stored nor logged.
+
+`PINUS_GOOGLE_AUDIENCES` and `PINUS_APPLE_AUDIENCES` are JSON lists. A provider without audiences
+returns 404, and protected routes fail closed when no sign-in method is configured. Attempts are
+limited to 10 per minute per address in each process. Behind a proxy or with several processes,
+enforce the limit at the edge. An unreachable provider returns 503. Google and Apple accounts are
+never linked automatically. The legacy limit of five active sessions is not implemented here.
+
+## Development sign-in and sessions
+
 The legacy NestJS implementation provides refresh rotation, separate access and refresh token
 validation, session-state checks, and current or other-device sign-out. It describes provider
-verification as a future adapter. No production provider, upstream issuer, audience, client ID,
-or mobile OAuth callback implementation was verified. Flutter reuses secure token storage, its
+verification as a future adapter. No live provider client ID or device sign-in has been verified. Flutter reuses secure token storage, its
 Riverpod auth controller, Dio interceptor, and single-flight refresh coordinator.
 
 Development sign-in proves possession of an explicitly configured high-entropy credential
 mapped to a stable UUID. The request accepts no caller-selected UUID. Production settings
-reject development credentials, and protected routes fail closed with no configured development
-credentials. The Flutter development form also requires a build define. Treat this as an
-isolated development workflow. Provider trust and callback integration are production blockers.
+reject development credentials. The Flutter development form also requires a build define. Treat this as an
+isolated development workflow.
 
 FastAPI manages one session lifecycle for this workflow. Opaque random access and refresh
 tokens are stored only as hashes. Access expires after 15 minutes and the session after seven

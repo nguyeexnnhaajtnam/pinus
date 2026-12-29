@@ -1,5 +1,18 @@
 # Pinus progress
 
+## Google and Apple sign-in
+
+The branch includes `main` at `8fcde7e`. Its Flutter provider adapters now sit behind the Cherry
+Milk sign-in screen, and FastAPI verifies the identity tokens with revision `0004`. The matching
+NestJS code remains with the legacy backend. World Styles are superseded by
+[DEC-003](decisions/DEC-003-cherry-milk-visual-identity.md).
+
+- 53 backend tests passed with live PostgreSQL 18 and SeaweedFS. Alembic passed upgrade, downgrade
+  to `0003` and to base, and re-upgrade, with no drift.
+- 65 Flutter tests passed and `dart analyze` reported no issues.
+- Tokens in the tests are signed with local keys. Sign-in with a real Google or Apple account
+  still needs OAuth client IDs and a device check.
+
 ## Phase 4: mobile UI in Cherry Milk
 
 The app now has Map and Space destinations, a global compose action, and separate sign-in,
@@ -69,7 +82,7 @@ logical deletion are implemented. The Flutter Space screen connects to these end
 [architecture workflows](ARCHITECTURE.md), [API contracts](API_CONTRACTS.md),
 [database ERD](DATABASE_DESIGN.md), and [security model](SECURITY_MODEL.md).
 
-Production sign-in remains blocked on the verified provider configuration and callback contract.
+Production sign-in was blocked at the end of this phase. See Google and Apple sign-in above.
 Phase 3 requires approval. Ownership transfer, replacement membership, account deletion, and
 long-term retention remain open.
 

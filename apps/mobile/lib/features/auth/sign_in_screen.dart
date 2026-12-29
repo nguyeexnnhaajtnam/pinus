@@ -5,6 +5,8 @@ import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/core/auth/auth_controller.dart';
 import 'package:pinus_mobile/core/auth/token_pair.dart';
 import 'package:pinus_mobile/core/network/dio_provider.dart';
+import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
+import 'package:pinus_mobile/features/auth/domain/social_login.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({
@@ -44,6 +46,34 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final social = ref.watch(socialLoginControllerProvider);
+    final locked = busy || social.loading;
+    Widget provider(SocialLoginProvider provider, String label) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: OutlinedButton(
+        onPressed: locked
+            ? null
+            : () => ref
+                  .read(socialLoginControllerProvider.notifier)
+                  .login(provider),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (social.loadingProvider == provider) ...[
+              const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: 'Signing in',
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Text(label),
+          ],
+        ),
+      ),
+    );
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -68,12 +98,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
                   ),
                 ),
                 const SizedBox(height: 32),
-                if (!widget.developmentSignIn)
-                  const Text('Sign-in is unavailable in this build.')
-                else ...[
+                if (social.googleAvailable)
+                  provider(SocialLoginProvider.google, 'Continue with Google'),
+                if (social.appleAvailable)
+                  provider(SocialLoginProvider.apple, 'Continue with Apple'),
+                if (social.errorMessage case final message?)
+                  InlineError(message),
+                if (!widget.developmentSignIn &&
+                    !social.googleAvailable &&
+                    !social.appleAvailable)
+                  const Text('Sign-in is unavailable in this build.'),
+                if (widget.developmentSignIn) ...[
+                  if (social.googleAvailable || social.appleAvailable)
+                    const Divider(height: 32),
                   TextField(
                     controller: _credential,
-                    enabled: !busy,
+                    enabled: !locked,
                     obscureText: true,
                     decoration: const InputDecoration(
                       labelText: 'Development credential',
@@ -82,7 +122,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
                   if (error case final error?) InlineError(error),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: busy ? null : () => run(_login),
+                    onPressed: locked ? null : () => run(_login),
                     child: const Text('Development sign-in'),
                   ),
                   if (busy) const LinearProgressIndicator(),

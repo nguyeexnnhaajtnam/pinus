@@ -17,6 +17,12 @@ from app.core.database import get_session
 from app.core.settings import Settings
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.service import Unauthorized
+from app.modules.auth.social import (
+    IdentityVerifier,
+    ProviderUnavailable,
+    SignInLimiter,
+    SignInRateLimited,
+)
 from app.modules.content.router import router as content_router
 from app.modules.content.service import InvalidContent, StaleMemory
 from app.modules.invitations.service import InvitationRateLimited, InvitationUnavailable
@@ -67,6 +73,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.dev_credentials = (
         config.dev_credentials if config.environment != "production" else {}
     )
+    app.state.identity_verifiers = {
+        provider: IdentityVerifier(provider, audiences)
+        for provider, audiences in (
+            ("google", config.google_audiences),
+            ("apple", config.apple_audiences),
+        )
+        if audiences
+    }
+    app.state.sign_in_limiter = SignInLimiter()
+    app.state.sign_in_enabled = bool(
+        app.state.dev_credentials or app.state.identity_verifiers
+    )
     app.include_router(auth_router)
     app.include_router(space_router)
     app.include_router(content_router)
@@ -108,6 +126,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "unauthorized",
             "Authentication required",
             {"WWW-Authenticate": "Bearer"},
+        )
+
+    @app.exception_handler(ProviderUnavailable)
+    async def provider_unavailable(request: Request, exc: ProviderUnavailable):
+        return error(
+            request, 503, "provider_unavailable", "Sign-in provider is unavailable"
+        )
+
+    @app.exception_handler(SignInRateLimited)
+    async def sign_in_limited(request: Request, exc: SignInRateLimited):
+        return error(
+            request,
+            429,
+            "sign_in_rate_limited",
+            "Try again later",
+            {"Retry-After": "60"},
         )
 
     @app.exception_handler(SpaceUnavailable)
