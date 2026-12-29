@@ -8,6 +8,7 @@ from app.core.settings import Settings
 from app.modules.auth import models as auth_models  # noqa: F401
 from app.modules.content import models as content_models  # noqa: F401
 from app.modules.invitations import models as invitation_models  # noqa: F401
+from app.modules.media import models as media_models  # noqa: F401
 from app.modules.spaces import models as space_models  # noqa: F401
 
 settings = Settings()

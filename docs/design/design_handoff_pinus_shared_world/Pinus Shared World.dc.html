@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="./image-slot.js"></script>
+  <style>
+    body { margin: 0; background: #0C0908; }
+    a { color: #E6B455; text-decoration: none; }
+    a:hover { color: #F2CE86; }
+    :root { color-scheme: dark; }
+    *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    * { scrollbar-width: none; -ms-overflow-style: none; }
+    @keyframes pnDrift {
+      0% { transform: translate3d(0,0,0); opacity: 0; }
+      12% { opacity: .8; }
+      88% { opacity: .55; }
+      100% { transform: translate3d(-14px,-120px,0); opacity: 0; }
+    }
+    @keyframes pnFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes pnSpin { to { transform: rotate(360deg); } }
+    button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; }
+    @keyframes pnHalo { 0% { transform: scale(.9); opacity: .55; } 70% { transform: scale(1.35); opacity: 0; } 100% { transform: scale(1.35); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    image-slot { --is-bg: rgba(242,231,216,.05); }
+  </style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:20px;padding:28px 20px 44px;background:#0C0908;font-family:Archivo,system-ui,sans-serif;color:#F2E7D8;-webkit-font-smoothing:antialiased">
+
+  <div style="width:100%;max-width:920px;display:flex;flex-direction:column;gap:4px">
+    <div style="font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8A7A6B">Pinus · Living Shared World</div>
+    <div style="font-size:22px;font-weight:700;letter-spacing:-.02em">Bản đồ, dòng thời gian, ghim mới</div>
+    <div style="font-size:13px;color:#B7A695;max-width:66ch;text-wrap:pretty">Màu là loại Pin: Ký ức đỏ, Dự định xanh, Điều bí mật tím, Hộp thời gian hổ phách. Người ghim hiện bằng chữ đầu tên. World Style đổi cách vẽ sợi nối, không đổi cách dùng — chọn trong Không gian của hai người.</div>
+  </div>
+
+  <div style="position:relative;width:440px;height:956px;border-radius:56px;background:#0F0B09;padding:6px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6),0 0 0 1px rgba(242,231,216,.06);flex:none">
+  <div style="position:relative;width:100%;height:100%;border-radius:50px;overflow:hidden;background:#14100E">
+
+  <x-import component-from-global-scope="pinus-map-night" from="./pinus-map-night.js"
+            data-pins="{{ pinsJson }}" data-selected="{{ selId }}" data-thread="{{ threadAttr }}"
+            data-style="{{ styleAttr }}" data-placing="{{ placingAttr }}"
+            style="position:absolute;inset:0;z-index:0;isolation:isolate"
+            hint-size="100%,100%"></x-import>
+
+  <div style="position:absolute;top:0;left:0;right:0;padding:14px 24px 0;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:#F2E7D8;z-index:35">
+    <span>9:41</span>
+    <span style="width:15px;height:9px;border:1.2px solid currentColor;border-radius:2px;display:block"></span>
+  </div>
+
+  <div style="position:absolute;inset:0;pointer-events:none;z-index:12;background:radial-gradient(150% 108% at 50% 40%, rgba(20,16,14,0) 66%, rgba(20,16,14,.34) 100%)"></div>
+  <div style="position:absolute;left:0;right:0;top:0;height:190px;pointer-events:none;z-index:13;background:linear-gradient(180deg, rgba(16,12,10,.94) 0%, rgba(16,12,10,.72) 46%, rgba(16,12,10,0) 100%)"></div>
+
+  <div style="position:absolute;inset:0;pointer-events:none;z-index:14;overflow:hidden">
+    <sc-for list="{{ lights }}" as="lg" hint-placeholder-count="10">
+      <div style="position:absolute;border-radius:50%;background:#E6B455;filter:blur(.4px);left:{{ lg.left }}%;top:{{ lg.top }}%;width:{{ lg.size }}px;height:{{ lg.size }}px;opacity:0;animation:pnDrift {{ lg.dur }}s linear {{ lg.delay }}s infinite"></div>
+    </sc-for>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;top:0;z-index:30;padding:52px 20px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+    <div style="display:flex;align-items:center;gap:11px">
+      <div style="position:relative;width:60px;height:34px;flex:none">
+        <div style="position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:#C9B9A6;display:grid;place-items:center;font:700 13px/1 Archivo,sans-serif;color:#1B1512;padding-right:8px;box-shadow:0 0 0 2px rgba(20,16,14,.9)">M</div>
+        <div style="position:absolute;left:26px;top:0;width:40px;height:40px;border-radius:50%;background:#8A7A6B;display:grid;place-items:center;font:700 13px/1 Archivo,sans-serif;color:#14100E;box-shadow:0 0 0 2px rgba(20,16,14,.9)">N</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:3px">
+        <div style="font:600 15px/1 Archivo,sans-serif;letter-spacing:-.01em">Mai &amp; Nam</div>
+        <div style="font:500 11px/1 Archivo,sans-serif;color:#8A7A6B;letter-spacing:.04em">{{ styleCaption }}</div>
+      </div>
+    </div>
+    <button onClick="{{ openSpace }}" title="Không gian của hai người" style="flex:none;border:0;cursor:pointer;width:40px;height:40px;border-radius:50%;background:rgba(26,20,17,.72);backdrop-filter:blur(14px);color:#C9B9A6;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(242,231,216,.14)">
+      <svg viewBox="0 0 18 18" style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><circle cx="9" cy="6.4" r="2.9"/><path d="M3.6 15c.5-2.9 2.7-4.4 5.4-4.4S13.9 12.1 14.4 15"/></svg>
+    </button>
+  </div>
+
+  <div style="position:absolute;left:20px;top:106px;z-index:32;display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(26,20,17,.7);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)">
+    <button onClick="{{ toMap }}" style="border:0;cursor:pointer;padding:11px 16px;border-radius:999px;font:600 12px/1 Archivo,sans-serif;background:{{ mapTabBg }};color:{{ mapTabFg }};transition:background .24s ease,color .24s ease">Bản đồ</button>
+    <button onClick="{{ toTimeline }}" style="border:0;cursor:pointer;padding:11px 16px;border-radius:999px;font:600 12px/1 Archivo,sans-serif;background:{{ tlTabBg }};color:{{ tlTabFg }};transition:background .24s ease,color .24s ease">Dòng thời gian</button>
+  </div>
+
+  <div onClick="{{ closeDial }}" style="position:absolute;inset:0;z-index:43;background:rgba(12,9,8,{{ dialScrimOp }});backdrop-filter:blur({{ dialScrimBlur }}px);opacity:{{ dialScrimOp2 }};pointer-events:{{ dialPE }};transition:opacity .34s ease,backdrop-filter .34s ease"></div>
+
+  <div style="position:absolute;right:20px;bottom:{{ fabBottom }}px;z-index:44;transition:bottom .5s cubic-bezier(.2,.85,.24,1);display:{{ fabDisplay }};flex-direction:column;align-items:flex-end;gap:10px">
+    <sc-for list="{{ dialItems }}" as="it" hint-placeholder-count="3">
+      <button onClick="{{ it.pick }}" style="border:0;cursor:pointer;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 15px;border-radius:999px;background:rgba(26,20,17,.92);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(242,231,216,.13),0 12px 26px rgba(0,0,0,.42);opacity:{{ it.op }};transform:translateY({{ it.ty }}px) scale({{ it.sc }});transition:opacity .3s ease {{ it.delay }}ms,transform .42s cubic-bezier(.18,.9,.24,1.04) {{ it.delay }}ms,box-shadow .2s ease;pointer-events:{{ it.pe }}" style-hover="box-shadow:inset 0 0 0 1px rgba(242,231,216,.3),0 12px 26px rgba(0,0,0,.42)" style-active="transform:scale(.96)">
+        <span style="font:600 12.5px/1 Archivo,sans-serif;color:#F2E7D8;white-space:nowrap">{{ it.label }}</span>
+        <span style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:{{ it.tint }};box-shadow:inset 0 0 0 1px {{ it.ring }}">
+          <svg viewBox="0 0 18 18" style="width:13px;height:13px;fill:{{ it.color }}"><path d="{{ it.glyph }}"/></svg>
+        </span>
+      </button>
+    </sc-for>
+
+    <button onClick="{{ toggleDial }}" title="Ghim điều mới" aria-label="Ghim điều mới" aria-expanded="{{ dialExpanded }}" style="position:relative;border:0;cursor:pointer;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:{{ fabBg }};color:{{ fabFg }};box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.34);transition:background .26s ease,transform .3s cubic-bezier(.2,.9,.2,1.1)" style-hover="transform:translateY(-2px)" style-active="transform:scale(.92)">
+      <span style="position:absolute;inset:-6px;border-radius:50%;box-shadow:0 0 0 1px rgba(230,180,85,.4);opacity:{{ haloOp }};animation:pnHalo 2.6s ease-out infinite;pointer-events:none"></span>
+      <svg viewBox="0 0 18 18" style="width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;transform:rotate({{ fabRot }}deg);transition:transform .38s cubic-bezier(.2,.9,.2,1.15)"><path d="M9 3.4v11.2M3.4 9h11.2"/></svg>
+    </button>
+  </div>
+
+  <div style="position:absolute;left:18px;bottom:10px;z-index:41;pointer-events:none;font:500 10px/1.3 Archivo,sans-serif;color:rgba(201,185,166,.72);text-shadow:0 1px 3px rgba(0,0,0,.75)">© OpenStreetMap · CARTO</div>
+
+  <div style="position:absolute;inset:0;z-index:46;display:{{ loadingDisplay }};align-items:center;justify-content:center;background:rgba(16,12,10,.72);backdrop-filter:blur(3px)">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+      <span style="width:26px;height:26px;border-radius:50%;border:2px solid rgba(242,231,216,.18);border-top-color:#E6B455;animation:pnSpin 1s linear infinite;display:block"></span>
+      <span style="font:500 12.5px/1 Archivo,sans-serif;color:#C9B9A6">Đang tải thế giới của hai người…</span>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:20px;right:20px;bottom:120px;z-index:47;display:{{ errorDisplay }};flex-direction:column;gap:12px;padding:18px;border-radius:20px;background:rgba(26,20,17,.94);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px rgba(242,231,216,.14),0 18px 40px rgba(0,0,0,.5)">
+    <div style="font:600 14px/1.3 Archivo,sans-serif;color:#F2E7D8">Chưa tải được bản đồ</div>
+    <div style="font:500 12px/1.45 Archivo,sans-serif;color:#B7A695;text-wrap:pretty">Kết nối bị gián đoạn nên các điều đã ghim chưa hiện lên. Nội dung của hai người vẫn được giữ nguyên.</div>
+    <div style="display:flex;gap:10px;margin-top:2px">
+      <button onClick="{{ retry }}" style="border:0;cursor:pointer;padding:11px 16px;border-radius:999px;background:#E6B455;color:#1B1512;font:600 12.5px/1 Archivo,sans-serif" style-hover="background:#F2CE86">Thử lại</button>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:20px;right:20px;bottom:104px;z-index:47;display:{{ emptyDisplay }};flex-direction:column;gap:12px;padding:20px;border-radius:22px;background:rgba(26,20,17,.92);backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px rgba(242,231,216,.14),0 18px 40px rgba(0,0,0,.5)">
+    <div style="font:600 9.5px/1 Archivo,sans-serif;letter-spacing:.12em;color:#8A7A6B">THẾ GIỚI CHUNG CỦA HAI NGƯỜI</div>
+    <div style="font-family:'Bricolage Grotesque',Archivo,sans-serif;font-weight:500;font-size:21px;line-height:1.35;color:#DFCFBA;text-wrap:pretty">Bản đồ này bắt đầu trống. Nó chỉ có nghĩa khi hai người bắt đầu ghim vào.</div>
+    <div style="font:500 12px/1.45 Archivo,sans-serif;color:#8A7A6B;text-wrap:pretty">Ghim một nơi đã đi cùng nhau, hoặc một nơi định đi.</div>
+    <button onClick="{{ startCreate }}" style="align-self:flex-start;margin-top:4px;border:0;cursor:pointer;padding:13px 18px;border-radius:999px;background:#E6B455;color:#1B1512;font:600 12.5px/1 Archivo,sans-serif" style-hover="background:#F2CE86">Ghim điều đầu tiên</button>
+  </div>
+
+  <div style="position:absolute;left:20px;right:20px;top:158px;z-index:70;display:{{ placingDisplay }};flex-direction:column;gap:10px;padding:16px 18px;border-radius:18px;background:rgba(26,20,17,.94);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px rgba(230,180,85,.4),0 18px 40px rgba(0,0,0,.5)">
+    <div style="font:600 9.5px/1 Archivo,sans-serif;letter-spacing:.12em;color:#E6B455">CHỌN VỊ TRÍ</div>
+    <div style="font:500 12.5px/1.45 Archivo,sans-serif;color:#DFCFBA;text-wrap:pretty">Chạm vào bản đồ nơi muốn ghim. Có thể phóng to trước cho đúng chỗ.</div>
+    <button onClick="{{ cancelPlacing }}" style="align-self:flex-start;border:0;cursor:pointer;padding:10px 14px;border-radius:999px;background:rgba(242,231,216,.08);color:#DFCFBA;font:600 11.5px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.14)">Huỷ</button>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:668px;z-index:40;transform:translateY({{ sheetY }}px);transition:transform .5s cubic-bezier(.2,.85,.24,1);background:rgba(26,20,17,.9);backdrop-filter:blur(26px) saturate(150%);border-radius:28px 28px 0 0;box-shadow:inset 0 1px 0 rgba(242,231,216,.16),0 -12px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden">
+
+    <div style="flex:none;display:flex;align-items:center;padding:8px 14px 4px">
+      <button onPointerDown="{{ handleDown }}" onPointerUp="{{ handleUp }}" title="Kéo xuống để ẩn" style="flex:1;border:0;background:none;cursor:grab;padding:10px 0;display:flex;justify-content:center;touch-action:none">
+        <span style="width:38px;height:4px;border-radius:99px;background:rgba(242,231,216,.3);display:block"></span>
+      </button>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div style="flex:none;padding:2px 20px 0">
+        <button onClick="{{ openLatest }}" style="border:0;background:none;padding:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:8px;width:100%">
+          <span style="display:flex;align-items:center;gap:7px">
+            <span style="width:8px;height:8px;border-radius:50%;background:{{ latestColor }}"></span>
+            <span style="font:600 9.5px/1 Archivo,sans-serif;letter-spacing:.12em;color:#8A7A6B">MỚI NHẤT · {{ latestTitle }}</span>
+          </span>
+          <span style="font-family:'Bricolage Grotesque',Archivo,sans-serif;font-weight:500;font-size:22px;line-height:1.35;color:#DFCFBA;text-wrap:pretty">{{ latestNote }}</span>
+        </button>
+        <div style="margin-top:9px;font:500 11.5px/1 Archivo,sans-serif;color:#8A7A6B">{{ latestMeta }}</div>
+      </div>
+      <div style="flex:1;min-height:0;overflow-y:auto;padding:16px 20px 96px">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:rgba(242,231,216,.05);box-shadow:inset 0 0 0 1px rgba(242,231,216,.1)">
+          <span style="flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 Archivo,sans-serif;color:#1B1512;background:#C9B9A6">{{ turnInitial }}</span>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+            <div style="font:600 12.5px/1.2 Archivo,sans-serif;color:#F2E7D8">{{ turnTitle }}</div>
+            <div style="font:500 11.5px/1.3 Archivo,sans-serif;color:#8A7A6B">{{ turnSub }}</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+          <sc-for list="{{ upcoming }}" as="u" hint-placeholder-count="2">
+            <button onClick="{{ u.open }}" style="border:0;cursor:pointer;text-align:left;padding:13px;border-radius:16px;background:rgba(26,20,17,.92);box-shadow:inset 0 0 0 1px rgba(242,231,216,.1);display:flex;flex-direction:column;gap:7px" style-hover="background:rgba(38,29,24,.96)">
+              <span style="display:flex;align-items:center;gap:6px">
+                <svg viewBox="0 0 18 18" style="width:12px;height:12px;flex:none;fill:{{ u.color }}"><path d="{{ u.glyph }}"/></svg>
+                <span style="font:600 9.5px/1 Archivo,sans-serif;letter-spacing:.1em;color:{{ u.color }}">{{ u.kicker }}</span>
+              </span>
+              <span style="font:600 12.5px/1.25 Archivo,sans-serif;color:#F2E7D8;text-wrap:pretty">{{ u.title }}</span>
+              <span style="font:500 11.5px/1.3 Archivo,sans-serif;color:#8A7A6B;text-wrap:pretty">{{ u.hint }}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;margin:24px 0 12px">
+          <span style="flex:none;width:22px;height:1px;background:rgba(230,180,85,.5)"></span>
+          <span style="font:600 10.5px/1 Archivo,sans-serif;letter-spacing:.1em;color:#8A7A6B">{{ weaveTitle }}</span>
+        </div>
+        <div style="font-family:'Bricolage Grotesque',Archivo,sans-serif;font-weight:400;font-size:17px;line-height:1.45;color:#B7A695;text-wrap:pretty">{{ weaveBody }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;z-index:45;display:flex;justify-content:center;padding-bottom:64px;pointer-events:none;opacity:{{ recallOpacity }};transform:translateY({{ recallY }}px);transition:opacity .34s ease,transform .44s cubic-bezier(.2,.85,.24,1)">
+    <button onClick="{{ showSheet }}" style="pointer-events:{{ recallPE }};border:0;cursor:pointer;display:flex;align-items:center;gap:9px;padding:12px 18px;border-radius:999px;background:rgba(26,20,17,.86);backdrop-filter:blur(18px) saturate(150%);color:#F2E7D8;font:600 12.5px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.16),0 12px 34px rgba(0,0,0,.5)">
+      {{ recallLabel }}
+      <svg viewBox="0 0 18 18" style="width:13px;height:13px;fill:none;stroke:#E6B455;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 11 9 6.5 13.5 11"/></svg>
+    </button>
+  </div>
+
+  <div style="position:absolute;inset:0;z-index:60;transform:translateY({{ tlY }}px);transition:transform .52s cubic-bezier(.2,.85,.24,1);background:#14100E;display:flex;flex-direction:column">
+    <div style="flex:none;padding:52px 20px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="font:600 19px/1 Archivo,sans-serif;letter-spacing:-.02em">Dòng thời gian</div>
+        <div style="font:500 11.5px/1 Archivo,sans-serif;color:#8A7A6B">{{ tlCount }}</div>
+      </div>
+      <div style="display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(242,231,216,.06);box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)">
+        <button onClick="{{ toMap }}" style="border:0;cursor:pointer;padding:11px 16px;border-radius:999px;font:600 12px/1 Archivo,sans-serif;background:transparent;color:#B7A695;transition:color .2s ease,transform .2s ease" style-active="transform:scale(.96)">Bản đồ</button>
+        <button style="border:0;cursor:default;padding:11px 16px;border-radius:999px;font:600 12px/1 Archivo,sans-serif;background:#F2E7D8;color:#1B1512">Dòng thời gian</button>
+      </div>
+    </div>
+
+    <div style="flex:none;display:flex;gap:6px;padding:6px 20px 12px">
+      <button onClick="{{ toDeck }}" aria-label="Thẻ" title="Thẻ" style="border:0;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:999px;background:{{ deckTabBg }};color:{{ deckTabFg }};transition:background .2s ease,color .2s ease,transform .18s ease" style-active="transform:scale(.92)">
+        <svg viewBox="0 0 20 20" style="width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><rect x="6.2" y="3.4" width="10.4" height="13.2" rx="2.4"/><path d="M3.4 6.2v9a2.4 2.4 0 0 0 2.4 2.4"/></svg>
+      </button>
+      <button onClick="{{ toList }}" aria-label="Lịch" title="Lịch" style="border:0;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:999px;background:{{ listTabBg }};color:{{ listTabFg }};transition:background .2s ease,color .2s ease,transform .18s ease" style-active="transform:scale(.92)">
+        <svg viewBox="0 0 20 20" style="width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="4.6" width="14" height="12.4" rx="2.2"/><path d="M3 8.6h14M7.2 3v3M12.8 3v3"/><circle cx="7.4" cy="12.4" r=".9" fill="currentColor" stroke="none"/><circle cx="12.6" cy="12.4" r=".9" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+
+    <div style="flex:1;min-height:0;display:{{ deckDisplay }};flex-direction:column;padding:0 20px 18px">
+      <div style="flex:1;min-height:0;position:relative">
+        <div style="position:absolute;left:14px;right:14px;top:16px;bottom:14px;border-radius:22px;background:#221A16;box-shadow:inset 0 0 0 1px rgba(242,231,216,.09)"></div>
+
+        <div style="position:absolute;inset:0;display:{{ nextStackDisplay }};transform:scale({{ nextScale }});opacity:{{ nextOpacity }};transition:{{ deckTransition }};border-radius:22px;overflow:hidden;background:#1A1411;box-shadow:inset 0 0 0 1px rgba(242,231,216,.12),0 10px 26px rgba(0,0,0,.45)">
+          <div style="position:absolute;inset:0">
+            <image-slot id="{{ nextCard.slotId }}" shape="rect" placeholder="Ảnh"></image-slot>
+          </div>
+          <div style="position:absolute;left:0;right:0;bottom:0;padding:60px 20px 20px;background:linear-gradient(180deg,rgba(16,12,10,0),rgba(16,12,10,.9) 52%,rgba(16,12,10,.97))">
+            <div style="font:600 17px/1.25 Archivo,sans-serif;color:#F2E7D8;text-wrap:pretty">{{ nextCard.title }}</div>
+          </div>
+        </div>
+
+        <div onPointerDown="{{ dragStart }}" onPointerMove="{{ dragMove }}" onPointerUp="{{ dragEnd }}" onPointerCancel="{{ dragEnd }}" style="position:absolute;inset:0;display:{{ cardsDisplay }};touch-action:pan-y;cursor:grab;transform:translateX({{ dragX }}px) rotate({{ dragRot }}deg);transition:{{ deckTransition }};border-radius:22px;overflow:hidden;background:#1A1411;box-shadow:inset 0 0 0 1px rgba(242,231,216,.18),0 18px 40px rgba(0,0,0,.55)">
+          <div style="position:absolute;inset:0;pointer-events:none">
+            <image-slot id="{{ topCard.slotId }}" shape="rect" placeholder="{{ topCard.slotHint }}"></image-slot>
+          </div>
+          <div style="position:absolute;right:14px;top:14px;display:flex;align-items:center;gap:7px;padding:6px 11px 6px 7px;border-radius:999px;background:rgba(16,12,10,.72);backdrop-filter:blur(12px);pointer-events:none">
+            <span style="width:20px;height:20px;border-radius:50%;background:{{ topCard.color }};color:#1B1512;font:700 10px/1 Archivo,sans-serif;display:grid;place-items:center">{{ topCard.initial }}</span>
+            <span style="font:600 11px/1 Archivo,sans-serif;color:#DFCFBA">{{ topCard.byName }} ghim</span>
+          </div>
+          <div style="position:absolute;left:0;right:0;bottom:0;padding:74px 20px 20px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(16,12,10,0),rgba(16,12,10,.9) 50%,rgba(16,12,10,.97));pointer-events:none">
+            <div style="display:flex;align-items:center;gap:7px;font:600 9.5px/1 Archivo,sans-serif;letter-spacing:.11em;text-transform:uppercase;color:{{ topCard.typeColor }}">
+              <span style="width:5px;height:5px;border-radius:50%;background:{{ topCard.typeColor }};display:block"></span>
+              {{ topCard.typeLabel }} · {{ topCard.meta }}
+            </div>
+            <div style="font-family:'Bricolage Grotesque',Archivo,sans-serif;font-weight:500;font-size:22px;line-height:1.25;color:#F2E7D8;text-wrap:pretty">{{ topCard.title }}</div>
+            <div style="font-family:Caveat,cursive;font-size:19px;line-height:1.3;color:#DFCFBA;text-wrap:pretty">{{ topCard.note }}</div>
+          </div>
+          <div style="position:absolute;left:16px;top:16px;padding:12px 14px;border-radius:999px;font:700 11px/1 Archivo,sans-serif;letter-spacing:.1em;color:#E6B455;box-shadow:inset 0 0 0 1.5px rgba(230,180,85,.8);background:rgba(16,12,10,.6);opacity:{{ hintPrevOp }};pointer-events:none">TIẾP</div>
+          <div style="position:absolute;right:16px;top:56px;padding:12px 14px;border-radius:999px;font:700 11px/1 Archivo,sans-serif;letter-spacing:.1em;color:#E6B455;box-shadow:inset 0 0 0 1.5px rgba(230,180,85,.8);background:rgba(16,12,10,.6);opacity:{{ hintNextOp }};pointer-events:none">TIẾP</div>
+        </div>
+        <div style="position:absolute;inset:0;display:{{ endDisplay }};flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:26px;border-radius:22px;background:#1A1411;box-shadow:inset 0 0 0 1px rgba(242,231,216,.14)">
+          <div style="font:600 9.5px/1 Archivo,sans-serif;letter-spacing:.12em;color:#8A7A6B">HẾT THẺ</div>
+          <div style="font-family:'Bricolage Grotesque',Archivo,sans-serif;font-weight:500;font-size:22px;line-height:1.3;color:#DFCFBA;text-wrap:pretty">Hai người đã xem hết những điều đã ghim.</div>
+          <div style="font:500 12.5px/1.5 Archivo,sans-serif;color:#8A7A6B;text-wrap:pretty">Ghim thêm một điều để chồng thẻ dài ra, hoặc xem lại từ đầu.</div>
+          <div style="display:flex;gap:10px;margin-top:6px">
+            <button onClick="{{ startCreate }}" style="border:0;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:999px;background:#E6B455;color:#1B1512;font:600 12.5px/1 Archivo,sans-serif" style-hover="background:#F2CE86">
+              <svg viewBox="0 0 18 18" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><path d="M9 3.6v10.8M3.6 9h10.8"/></svg>
+              Ghim điều mới
+            </button>
+            <button onClick="{{ deckAgain }}" style="border:0;cursor:pointer;padding:12px 16px;border-radius:999px;background:rgba(242,231,216,.07);color:#DFCFBA;font:600 12.5px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.14)" style-hover="color:#E6B455">Xem lại từ đầu</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="flex:none;display:flex;justify-content:center;height:{{ swipeHintH }}px;opacity:{{ swipeHintOp }};overflow:hidden;transition:opacity .4s ease,height .4s ease">
+        <span style="display:flex;align-items:center;gap:7px;padding-top:10px;font:500 11px/1 Archivo,sans-serif;color:#7E7064">
+          <svg viewBox="0 0 24 12" style="width:22px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round"><path d="M8.5 2 4 6l4.5 4M15.5 2 20 6l-4.5 4"/></svg>
+          Quẹt sang hai bên để xem tiếp
+        </span>
+      </div>
+      <div style="flex:none;height:2px;border-radius:2px;background:rgba(242,231,216,.09);margin-top:12px;overflow:hidden">
+        <div style="height:100%;width:{{ deckProg }}%;background:#E6B455;border-radius:2px;transition:width .42s cubic-bezier(.2,.85,.24,1)"></div>
+      </div>
+
+      <div style="flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px">
+        <button onClick="{{ deckPrev }}" title="Lùi lại" style="flex:none;border:0;cursor:pointer;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(242,231,216,.06);color:#DFCFBA;box-shadow:inset 0 0 0 1px rgba(242,231,216,.14);transition:transform .2s cubic-bezier(.2,.9,.2,1.1),background .2s ease" style-hover="color:#E6B455" style-active="transform:scale(.9);background:rgba(242,231,216,.13)">
+          <svg viewBox="0 0 18 18" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M11 4 6 9l5 5"/></svg>
+        </button>
+        <button onClick="{{ openTop }}" style="flex:1;border:0;cursor:pointer;padding:15px 16px;border-radius:999px;background:rgba(242,231,216,.08);color:#F2E7D8;font:600 12.5px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.16);transition:background .2s ease,transform .2s cubic-bezier(.2,.9,.2,1.1)" style-hover="background:rgba(242,231,216,.13)" style-active="transform:scale(.97);background:rgba(242,231,216,.15)">{{ openTopLabel }}</button>
+        <div style="flex:none;font:500 11.5px/1 Archivo,sans-serif;color:#8A7A6B">{{ deckPos }}</div>
+        <button onClick="{{ deckNextBtn }}" title="Tiếp" style="flex:none;border:0;cursor:pointer;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(242,231,216,.06);color:#DFCFBA;box-shadow:inset 0 0 0 1px rgba(242,231,216,.14);transition:transform .2s cubic-bezier(.2,.9,.2,1.1),background .2s ease" style-hover="color:#E6B455" style-active="transform:scale(.9);background:rgba(242,231,216,.13)">
+          <svg viewBox="0 0 18 18" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M7 4l5 5-5 5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div style="flex:1;min-height:0;overflow-y:auto;display:{{ listDisplay }};flex-direction:column;gap:14px;padding:2px 20px 34px">
+      <sc-for list="{{ calMonths }}" as="mo" hint-placeholder-count="2">
+        <div style="flex:none;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:rgba(242,231,216,.035);box-shadow:inset 0 0 0 1px rgba(242,231,216,.08)">
+          <div style="display:flex;align-items:baseline;gap:8px;padding:14px 16px 12px;background:rgba(242,231,216,.04)">
+            <span style="font:600 15px/1 Archivo,sans-serif;color:#F2E7D8;letter-spacing:-.01em">{{ mo.label }}</span>
+            <span style="font:500 11px/1 Archivo,sans-serif;color:#8A7A6B">{{ mo.count }}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:10px 12px 2px">
+            <sc-for list="{{ weekDays }}" as="w" hint-placeholder-count="7">
+              <div style="text-align:center;font:600 9px/1 Archivo,sans-serif;letter-spacing:.08em;color:{{ w.color }}">{{ w.label }}</div>
+            </sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:8px 12px 16px">
+            <sc-for list="{{ mo.cells }}" as="c" hint-placeholder-count="35">
+              <div style="position:relative;height:46px;border-radius:9px;background:{{ c.cellBg }};box-shadow:inset 0 0 0 1px {{ c.ringCol }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden">
+                <sc-if value="{{ c.hasPin }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ c.open }}" title="{{ c.title }}" style="position:absolute;inset:0;border:0;padding:0;cursor:pointer;border-radius:9px;overflow:hidden;background:#221A16;box-shadow:inset 0 0 0 1px rgba(242,231,216,.16);transition:transform .24s cubic-bezier(.2,.9,.25,1.06),box-shadow .24s ease" style-hover="transform:scale(1.08);box-shadow:inset 0 0 0 1px rgba(230,180,85,.55),0 8px 18px rgba(0,0,0,.5)" style-active="transform:scale(.95)">
+                    <sc-if value="{{ c.hasPhoto }}" hint-placeholder-val="{{ false }}">
+                      <span style="position:absolute;inset:0;display:block;background-image:{{ c.photoBg }};background-size:cover;background-position:center;pointer-events:none"></span>
+                    </sc-if>
+                    <span style="position:absolute;inset:0;display:block;background:{{ c.tint }};pointer-events:none"></span>
+                    <span style="position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:4px 5px 10px;background:linear-gradient(180deg,rgba(16,12,10,.85),rgba(16,12,10,0));pointer-events:none">
+                      <span style="font:700 11px/1 Archivo,sans-serif;color:#F2E7D8">{{ c.day }}</span>
+                      <span style="width:5px;height:5px;border-radius:50%;background:{{ c.byColor }};display:block"></span>
+                    </span>
+                    <span style="position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:8px 5px 4px;background:linear-gradient(180deg,rgba(16,12,10,0),rgba(16,12,10,.88));pointer-events:none">
+                      <sc-if value="{{ c.more }}" hint-placeholder-val="{{ false }}">
+                        <span style="flex:none;font:700 9.5px/1 Archivo,sans-serif;color:#E6B455">{{ c.moreLabel }}</span>
+                      </sc-if>
+                    </span>
+                  </button>
+                </sc-if>
+                <sc-if value="{{ c.plain }}" hint-placeholder-val="{{ true }}">
+                  <span style="font:500 10.5px/1 Archivo,sans-serif;color:{{ c.dayColor }}">{{ c.day }}</span>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ mo.hasUndated }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 14px">
+              <sc-for list="{{ mo.undated }}" as="u" hint-placeholder-count="1">
+                <button onClick="{{ u.open }}" style="border:0;cursor:pointer;display:flex;align-items:center;gap:7px;padding:12px 14px;border-radius:999px;background:rgba(242,231,216,.05);color:#B7A695;font:500 11.5px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.1);transition:color .2s ease,transform .2s ease" style-hover="color:#F2E7D8" style-active="transform:scale(.97)">
+                  <span style="width:5px;height:5px;border-radius:50%;background:{{ u.byColor }};flex:none;display:block"></span>
+                  {{ u.title }} · {{ u.meta }}
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+  </div>
+
+  <div style="position:absolute;inset:0;z-index:80;transform:translateY({{ detailY }}px);transition:transform .46s cubic-bezier(.2,.85,.24,1);background:#14100E;display:flex;flex-direction:column">
+    <div style="flex:none;padding:52px 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <button onClick="{{ closeDetail }}" style="border:0;background:none;cursor:pointer;padding:13px 12px 13px 0;margin-left:-2px;display:flex;align-items:center;gap:8px;font:600 12.5px/1 Archivo,sans-serif;color:#B7A695;transition:color .2s ease" style-hover="color:#F2E7D8" style-active="color:#E6B455">
+        <span style="font-size:16px;line-height:1">←</span> {{ detailBack }}
+      </button>
+      <button onClick="{{ revealSel }}" style="border:0;cursor:pointer;display:flex;align-items:center;gap:7px;padding:12px 14px;border-radius:999px;background:rgba(242,231,216,.07);color:#DFCFBA;font:600 11.5px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)" style-hover="color:#E6B455">
+        <svg viewBox="0 0 18 18" style="width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="M9 15.5s5-4.4 5-8a5 5 0 0 0-10 0c0 3.6 5 8 5 8z"/><circle cx="9" cy="7.4" r="1.8"/></svg>
+        Hiện trên bản đồ
+      </button>
+    </div>
+
+    <div style="flex:1;min-height:0;overflow-y:auto;padding:8px 20px 34px">
+      <sc-if value="{{ detail.showMedia }}" hint-placeholder-val="{{ true }}">
+        <div style="position:relative;width:100%;height:206px;border-radius:18px;overflow:hidden;background:rgba(242,231,216,.05)">
+          <image-slot id="{{ detail.slotId }}" shape="rounded" radius="18" placeholder="{{ detail.slotHint }}"></image-slot>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ detail.showLock }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:26px 20px;border-radius:18px;background:{{ detail.tint }};box-shadow:inset 0 0 0 1px {{ detail.ring }}">
+          <svg viewBox="0 0 18 18" style="width:22px;height:22px;fill:{{ detail.color }}"><path d="{{ detail.glyph }}"/></svg>
+          <div style="font:600 13.5px/1.35 Archivo,sans-serif;color:{{ detail.color }}">{{ detail.lockTitle }}</div>
+          <div style="font:500 12.5px/1.5 Archivo,sans-serif;color:#B7A695;text-wrap:pretty">{{ detail.lockBody }}</div>
+        </div>
+      </sc-if>
+
+      <div style="display:flex;align-items:center;gap:8px;margin:16px 0 8px">
+        <svg viewBox="0 0 18 18" style="width:13px;height:13px;flex:none;fill:{{ detail.color }}"><path d="{{ detail.glyph }}"/></svg>
+        <span style="font:600 11px/1 Archivo,sans-serif;letter-spacing:.06em;color:{{ detail.color }};text-transform:uppercase">{{ detail.typeLabel }}</span>
+        <span style="font:500 11px/1 Archivo,sans-serif;color:#8A7A6B">· {{ detail.byName }} ghim</span>
+      </div>
+      <div style="font:600 22px/1.2 Archivo,sans-serif;letter-spacing:-.02em;text-wrap:pretty">{{ detail.title }}</div>
+
+      <sc-if value="{{ detail.showNote }}" hint-placeholder-val="{{ true }}">
+        <div style="margin-top:16px;padding-left:14px;border-left:2px solid {{ detail.color }}">
+          <div style="font-family:'Bricolage Grotesque',Archivo,sans-serif;font-weight:500;font-size:20px;line-height:1.45;color:#DFCFBA;text-wrap:pretty">{{ detail.note }}</div>
+        </div>
+      </sc-if>
+
+      <div style="display:flex;flex-direction:column;gap:1px;margin-top:22px;border-radius:14px;overflow:hidden;background:rgba(242,231,216,.1)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;background:#1A1411">
+          <span style="font:500 11.5px/1 Archivo,sans-serif;color:#8A7A6B">Vị trí</span>
+          <span style="font:600 12px/1 Archivo,sans-serif;color:#DFCFBA">{{ detail.coords }}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;background:#1A1411">
+          <span style="font:500 11.5px/1 Archivo,sans-serif;color:#8A7A6B">{{ detail.dateLabel }}</span>
+          <span style="font:600 12px/1 Archivo,sans-serif;color:#DFCFBA">{{ detail.dateValue }}</span>
+        </div>
+      </div>
+
+      <sc-if value="{{ detail.showOpen }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ unlockSel }}" style="width:100%;margin-top:16px;border:0;cursor:pointer;padding:15px 18px;border-radius:16px;background:{{ detail.color }};color:#14100E;font:600 13.5px/1 Archivo,sans-serif;text-align:left" style-hover="opacity:.9">{{ detail.openLabel }}</button>
+      </sc-if>
+
+      <div style="display:flex;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid rgba(242,231,216,.1)">
+        <button onClick="{{ editSel }}" style="border:0;cursor:pointer;padding:13px 16px;border-radius:999px;background:rgba(242,231,216,.07);color:#DFCFBA;font:600 12px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)">Sửa</button>
+        <button onClick="{{ askDelete }}" style="border:0;cursor:pointer;padding:13px 16px;border-radius:999px;background:none;color:#C2664F;font:600 12px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(194,102,79,.4)">Xoá</button>
+      </div>
+    </div>
+
+    <div style="position:absolute;inset:0;z-index:5;display:{{ confirmDisplay }};align-items:flex-end;background:rgba(12,9,8,.72);backdrop-filter:blur(4px)">
+      <div style="width:100%;display:flex;flex-direction:column;gap:12px;padding:22px 20px 30px;background:#1A1411;border-radius:24px 24px 0 0;box-shadow:inset 0 1px 0 rgba(242,231,216,.14)">
+        <div style="font:600 15px/1.3 Archivo,sans-serif;color:#F2E7D8">Xoá điều này khỏi thế giới chung?</div>
+        <div style="font:500 12.5px/1.5 Archivo,sans-serif;color:#B7A695;text-wrap:pretty">Cả hai người sẽ không còn thấy nó trên bản đồ và dòng thời gian. Không thể hoàn lại.</div>
+        <div style="display:flex;gap:10px;margin-top:4px">
+          <button onClick="{{ confirmDelete }}" style="flex:1;border:0;cursor:pointer;padding:14px;border-radius:14px;background:#C2664F;color:#14100E;font:600 13px/1 Archivo,sans-serif">Xoá</button>
+          <button onClick="{{ cancelDelete }}" style="flex:1;border:0;cursor:pointer;padding:14px;border-radius:14px;background:rgba(242,231,216,.08);color:#DFCFBA;font:600 13px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.14)">Giữ lại</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;inset:0;z-index:88;transform:translateY({{ spaceY }}px);transition:transform .46s cubic-bezier(.2,.85,.24,1);background:#14100E;display:flex;flex-direction:column">
+    <div style="flex:none;padding:52px 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div style="font:600 18px/1 Archivo,sans-serif;letter-spacing:-.02em">Không gian của hai người</div>
+      <button onClick="{{ closeSpace }}" style="border:0;cursor:pointer;width:40px;height:40px;border-radius:50%;background:rgba(242,231,216,.07);color:#C9B9A6;font:400 16px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)">×</button>
+    </div>
+    <div style="flex:1;min-height:0;overflow-y:auto;padding:6px 20px 34px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;align-items:center;gap:13px;padding:16px;border-radius:18px;background:rgba(242,231,216,.05);box-shadow:inset 0 0 0 1px rgba(242,231,216,.1)">
+        <div style="position:relative;width:62px;height:36px;flex:none">
+          <div style="position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:#C9B9A6;display:grid;place-items:center;font:700 14px/1 Archivo,sans-serif;color:#1B1512;padding-right:8px;box-shadow:0 0 0 2px #14100E">M</div>
+          <div style="position:absolute;left:26px;top:0;width:40px;height:40px;border-radius:50%;background:#8A7A6B;display:grid;place-items:center;font:700 14px/1 Archivo,sans-serif;color:#14100E;box-shadow:0 0 0 2px #14100E">N</div>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+          <div style="font:600 14px/1.2 Archivo,sans-serif">Mai &amp; Nam</div>
+          <div style="font:500 11.5px/1.3 Archivo,sans-serif;color:#8A7A6B">{{ spaceSince }}</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font:600 11px/1 Archivo,sans-serif;letter-spacing:.08em;color:#8A7A6B">WORLD STYLE</div>
+        <div style="font:500 12px/1.45 Archivo,sans-serif;color:#B7A695;text-wrap:pretty">Đổi cách bản đồ vẽ mối nối giữa các điều đã ghim. Cách dùng không đổi.</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ styles }}" as="w" hint-placeholder-count="3">
+            <button onClick="{{ w.pick }}" style="border:0;cursor:pointer;text-align:left;display:flex;align-items:center;gap:13px;padding:14px;border-radius:16px;background:{{ w.bg }};box-shadow:inset 0 0 0 1.5px {{ w.ring }}">
+              <svg viewBox="0 0 36 36" style="width:36px;height:36px;flex:none;fill:none;stroke:{{ w.stroke }};stroke-width:1.4">
+                <path d="{{ w.art }}"/>
+              </svg>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <span style="font:600 13px/1.2 Archivo,sans-serif;color:{{ w.fg }}">{{ w.label }}</span>
+                <span style="font:500 11.5px/1.35 Archivo,sans-serif;color:#8A7A6B;text-wrap:pretty">{{ w.desc }}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;inset:0;z-index:90;transform:translateY({{ createY }}px);transition:transform .46s cubic-bezier(.2,.85,.24,1);background:#14100E;display:flex;flex-direction:column">
+    <div style="flex:none;padding:52px 20px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div style="font:600 18px/1 Archivo,sans-serif;letter-spacing:-.02em">{{ createHeading }}</div>
+      <button onClick="{{ closeCreate }}" style="border:0;cursor:pointer;width:40px;height:40px;border-radius:50%;background:rgba(242,231,216,.07);color:#C9B9A6;font:400 16px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)">×</button>
+    </div>
+
+    <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 20px 24px;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <div style="font:600 11px/1 Archivo,sans-serif;letter-spacing:.08em;color:#8A7A6B">LOẠI PIN</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <sc-for list="{{ createTypes }}" as="t" hint-placeholder-count="3">
+            <button onClick="{{ t.pick }}" style="border:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:{{ t.bg }};box-shadow:inset 0 0 0 1.5px {{ t.ring }}">
+              <svg viewBox="0 0 18 18" style="width:15px;height:15px;fill:{{ t.color }}"><path d="{{ t.glyph }}"/></svg>
+              <span style="font:600 12px/1.2 Archivo,sans-serif;color:{{ t.fg }}">{{ t.label }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;background:{{ locBg }};box-shadow:inset 0 0 0 1px {{ locRing }}">
+        <svg viewBox="0 0 18 18" style="width:15px;height:15px;flex:none;fill:none;stroke:{{ locIcon }};stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M9 15.5s5-4.4 5-8a5 5 0 0 0-10 0c0 3.6 5 8 5 8z"/><circle cx="9" cy="7.4" r="1.8"/></svg>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+          <div style="font:500 10.5px/1 Archivo,sans-serif;letter-spacing:.06em;color:#8A7A6B">VỊ TRÍ</div>
+          <div style="font:600 12.5px/1 Archivo,sans-serif;color:{{ locFg }}">{{ locText }}</div>
+        </div>
+        <button onClick="{{ startPlacing }}" style="flex:none;border:0;cursor:pointer;padding:13px 16px;border-radius:999px;background:rgba(242,231,216,.08);color:#DFCFBA;font:600 11.5px/1 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)">{{ locCta }}</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font:600 11px/1 Archivo,sans-serif;letter-spacing:.08em;color:#8A7A6B">TIÊU ĐỀ</label>
+        <input type="text" value="{{ draftTitle }}" onInput="{{ setTitle }}" placeholder="Nơi này tên là gì" style="width:100%;box-sizing:border-box;border:0;outline:0;padding:14px;border-radius:12px;background:rgba(242,231,216,.06);color:#F2E7D8;font:500 14px/1.2 Archivo,sans-serif;box-shadow:inset 0 0 0 1px {{ titleRing }}">
+        <sc-if value="{{ showTitleError }}" hint-placeholder-val="{{ false }}">
+          <span style="font:500 11.5px/1.3 Archivo,sans-serif;color:#C2664F">Cần một tiêu đề để hai người biết đây là nơi nào.</span>
+        </sc-if>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font:600 11px/1 Archivo,sans-serif;letter-spacing:.08em;color:#8A7A6B">{{ createDateLabel }}</label>
+        <input type="text" value="{{ draftWhen }}" onInput="{{ setWhen }}" placeholder="{{ createDatePlaceholder }}" style="width:100%;box-sizing:border-box;border:0;outline:0;padding:14px;border-radius:12px;background:rgba(242,231,216,.06);color:#F2E7D8;font:500 14px/1.2 Archivo,sans-serif;box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)">
+      </div>
+
+      <sc-if value="{{ createIsSecret }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:rgba(155,126,200,.1);box-shadow:inset 0 0 0 1px rgba(155,126,200,.32)">
+          <div style="font:600 12.5px/1.3 Archivo,sans-serif;color:#B79BE0">Nội dung sẽ khoá theo vị trí</div>
+          <div style="font:500 12px/1.5 Archivo,sans-serif;color:#B7A695;text-wrap:pretty">Ghi chú và ảnh chỉ hiện khi có người mở đúng trong bán kính đã đặt. Trước đó, bản đồ và dòng thời gian chỉ hiện tiêu đề và điều kiện mở.</div>
+          <div style="display:flex;gap:7px">
+            <sc-for list="{{ radii }}" as="rd" hint-placeholder-count="3">
+              <button onClick="{{ rd.pick }}" style="border:0;cursor:pointer;padding:12px 14px;border-radius:999px;font:600 11.5px/1 Archivo,sans-serif;background:{{ rd.bg }};color:{{ rd.fg }};box-shadow:inset 0 0 0 1px {{ rd.ring }}">{{ rd.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font:600 11px/1 Archivo,sans-serif;letter-spacing:.08em;color:#8A7A6B">GHI CHÚ <span style="color:#6E6055;letter-spacing:0;text-transform:none;font-weight:500">(không bắt buộc)</span></label>
+        <textarea rows="3" value="{{ draftNote }}" onInput="{{ setNote }}" placeholder="Điều muốn nhớ về nơi này" style="width:100%;box-sizing:border-box;border:0;outline:0;resize:none;padding:14px;border-radius:12px;background:rgba(242,231,216,.06);color:#F2E7D8;font-family:'Bricolage Grotesque',Archivo,sans-serif;font-weight:400;font-size:16px;line-height:1.45;box-shadow:inset 0 0 0 1px rgba(242,231,216,.12)"></textarea>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <label style="font:600 11px/1 Archivo,sans-serif;letter-spacing:.08em;color:#8A7A6B">ẢNH <span style="color:#6E6055;letter-spacing:0;text-transform:none;font-weight:500">(không bắt buộc)</span></label>
+        <div style="position:relative;width:100%;height:130px;border-radius:14px;overflow:hidden;background:rgba(242,231,216,.05)">
+          <image-slot id="{{ draftSlotId }}" shape="rounded" radius="14" placeholder="Thêm ảnh cho pin này"></image-slot>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:none;padding:14px 20px 30px;background:linear-gradient(180deg,rgba(20,16,14,0),#14100E 34%)">
+      <button onClick="{{ savePin }}" style="width:100%;border:0;cursor:pointer;padding:16px 18px;border-radius:16px;background:{{ createColor }};color:#14100E;font:600 14px/1 Archivo,sans-serif;text-align:left" style-hover="opacity:.92">{{ createCta }}</button>
+    </div>
+  </div>
+
+  </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:480,&quot;height&quot;:1010},&quot;mapState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;populated&quot;,&quot;empty&quot;,&quot;loading&quot;,&quot;error&quot;],&quot;default&quot;:&quot;populated&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Trạng thái bản đồ&quot;},&quot;worldStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;path&quot;,&quot;orbit&quot;,&quot;bloom&quot;],&quot;default&quot;:&quot;path&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;World Style&quot;},&quot;showThread&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;World Style&quot;}}">
+class Component extends DCLogic {
+  PEOPLE = { mai: { name: 'Mai', color: '#D9695A' }, nam: { name: 'Nam', color: '#8FA98A' } };
+  ME = 'mai';
+
+  TYPE = {
+    memory:  { label: 'Ký ức',         color: '#E0715C', glyph: 'M2.6 3.8h12.8v10.4H2.6zm1.6 1.6v7.2h9.6V5.4zm.9 6.6 2.6-3.1 1.9 2.1 1.8-2.2 1.9 3.2z' },
+    plan:    { label: 'Dự định',       color: '#6E93C8', glyph: 'M5 2.6h1.5v12.8H5zM7.4 3.4h7L12.7 6l1.7 2.6h-7z' },
+    secret:  { label: 'Điều bí mật',   color: '#9B7EC8', glyph: 'M6.1 8V6.5a2.9 2.9 0 0 1 5.8 0V8h1v6.4H5.1V8zm1.6 0h2.6V6.5a1.3 1.3 0 0 0-2.6 0z' },
+    capsule: { label: 'Hộp thời gian', color: '#E6B455', glyph: 'M9 2.2a6.8 6.8 0 1 0 0 13.6A6.8 6.8 0 0 0 9 2.2zm.8 3.3v3.9l2.7 1.6-.8 1.3-3.4-2V5.5z' }
+  };
+
+  STYLES = {
+    path:  { label: 'Path',  desc: 'Nối theo thứ tự ghim — sợi vàng giữa hai điều liền nhau.', art: 'M5 27c6-2 6-14 12-14s7 10 14 6' },
+    orbit: { label: 'Orbit', desc: 'Vòng quanh một tâm chung — mỗi lượt thêm một vòng.', art: 'M18 6a12 12 0 1 1 0 24 12 12 0 1 1 0-24M18 12a6 6 0 1 1 0 12 6 6 0 1 1 0-12' },
+    bloom: { label: 'Bloom', desc: 'Mọc ra từ một gốc — mỗi điều là một nhánh.', art: 'M18 30V18m0 0c0-6 5-9 9-10m-9 10c0-5-4-8-8-9m8 9c3 0 6 2 7 5' }
+  };
+
+  MONTHS = ['', 'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+
+  SEED = [
+    { id: 'm1', order: 1, by: 'mai', type: 'memory', lat: 10.7745, lng: 106.7010, title: 'Quán cà phê góc Lê Lợi', note: 'Trời mưa nên mình ngồi thêm hai tiếng.', when: '12 Th3 2026', month: '2026-03' },
+    { id: 'm2', order: 2, by: 'nam', type: 'memory', lat: 10.7768, lng: 106.7060, title: 'Bờ kè Bạch Đằng', note: 'Em nói thích tiếng tàu ở đây.', when: '19 Th3 2026', month: '2026-03' },
+    { id: 'm4', order: 4, by: 'nam', type: 'memory', lat: 10.7797, lng: 106.6990, title: 'Nhà thờ Đức Bà', note: 'Đêm 24, đông kinh khủng, mà vẫn đứng được nửa tiếng.', when: '24 Th4 2026', month: '2026-04' },
+    { id: 'm7', order: 7, by: 'mai', type: 'memory', lat: 10.7660, lng: 106.6960, title: 'Hẻm 47 Trần Hưng Đạo', note: 'Ổ bánh mì hai nghìn, anh nhớ không.', when: '8 Th5 2026', month: '2026-05' },
+    { id: 'm8', order: 8, by: 'mai', type: 'secret', state: 'ready', lat: 10.7712, lng: 106.7038, title: 'Điều để dành cho hôm nào ở đây', note: 'Hôm đầu tiên đi ngang đây, em đã định nói rồi.', lockNote: 'Hai người đang ở trong bán kính 100m', when: 'Mở được bây giờ', month: '2026-05' },
+    { id: 'm3', order: 3, by: 'mai', type: 'plan', lat: 10.7590, lng: 106.6905, title: 'Ăn ốc đường Vĩnh Khánh', note: 'Thứ Bảy này nhé, đừng quên.', when: '20 Th8 2026', month: '2026-08' },
+    { id: 'm5', order: 5, by: 'nam', type: 'plan', lat: 10.7822, lng: 106.7005, title: 'Leo Bà Đen trước mùa mưa', note: 'Đi từ 4 giờ sáng cho kịp.', when: '12 Th9 2026', month: '2026-09' },
+    { id: 'm9', order: 9, by: 'nam', type: 'secret', state: 'locked', lat: 10.7690, lng: 106.7075, title: 'Điều mình chưa kể', note: 'Cái hôm em mất việc, anh cũng đứng ở đây.', lockNote: 'Mở khi cả hai cùng đứng ở đây', when: '—', month: '2026-10' },
+    { id: 'm6', order: 6, by: 'nam', type: 'capsule', state: 'locked', lat: 10.7735, lng: 106.7042, title: 'Hộp thời gian 24/12', note: 'Năm nay mình đã đi được xa hơn em tưởng.', lockNote: 'Mở ngày 24 Th12 2026', when: '24 Th12 2026', month: '2026-12' }
+  ];
+
+  LIGHTS = [
+    [8, 62, 3, 15, 0], [22, 78, 2, 19, 2.5], [37, 55, 3.5, 17, 5], [51, 84, 2, 21, 1.2],
+    [64, 60, 3, 16, 6.4], [79, 80, 2.5, 20, 3.1], [91, 58, 2, 18, 7.8], [15, 90, 2.5, 22, 9],
+    [45, 70, 2, 19, 11], [72, 92, 3, 17, 8.2], [30, 66, 2, 23, 13], [86, 72, 2.5, 16, 4.4]
+  ];
+
+  state = {
+    dialOpen: false,
+    pins: null, mode: 'map', sel: null, detail: false, sheet: 'peek', filter: 'all',
+    tlView: 'deck', deckIdx: 0, dx: 0, dragging: false,
+    createOpen: false, placing: false, confirm: false, space: false, touched: false,
+    style: null,
+    draft: { type: 'memory', title: '', when: '', note: '', radius: 1, lat: null, lng: null, editId: null }
+  };
+
+  pins() { return this.state.pins || this.SEED; }
+  style() { return this.state.style || this.props.worldStyle || 'path'; }
+
+  select = (id) => this.setState({ sel: id, detail: true });
+  closeDetail = () => this.setState({ detail: false, confirm: false });
+  reveal = (id) => this.setState({ sel: id, detail: false, mode: 'map', sheet: 'peek', confirm: false });
+  toMap = () => this.setState({ mode: 'map' });
+  toTimeline = () => this.setState({ mode: 'timeline' });
+  setFilter = (f) => this.setState({ filter: f, deckIdx: 0, dx: 0 });
+  toDeck = () => this.setState({ tlView: 'deck' });
+  toList = () => this.setState({ tlView: 'list' });
+  deckStep = (d) => this.setState(st => ({ deckIdx: Math.max(0, st.deckIdx + d), dx: 0, dragging: false }));
+  dragStart = (e) => {
+    this._p = e.clientX; this._drag = true;
+    this.setState({ dragging: true, dx: 0 });
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+  };
+  dragMove = (e) => { if (!this._drag) return; this.setState({ dx: e.clientX - this._p }); };
+  dragEnd = () => {
+    if (!this._drag) return;
+    this._drag = false;
+    const dx = this.state.dx;
+    if (Math.abs(dx) >= 92) this.deckStep(1);
+    else this.setState({ dragging: false, dx: 0 });
+  };
+  openSpace = () => this.setState({ space: true });
+  closeSpace = () => this.setState({ space: false });
+  setStyle = (s) => this.setState({ style: s });
+  retry = () => {};
+
+  startCreate = () => this.setState({
+    dialOpen: false,
+    createOpen: true, touched: false,
+    draft: { type: 'memory', title: '', when: '', note: '', radius: 1, lat: null, lng: null, editId: null }
+  });
+  closeCreate = () => this.setState({ createOpen: false, placing: false });
+  patch = (k, v) => this.setState(s => ({ draft: { ...s.draft, [k]: v } }));
+  setTitle = (e) => this.patch('title', e.target.value);
+  setWhen = (e) => this.patch('when', e.target.value);
+  setNote = (e) => this.patch('note', e.target.value);
+  setCreateType = (t) => this.patch('type', t);
+  toggleDial = () => this.setState(s => ({ dialOpen: !s.dialOpen }));
+  closeDial = () => this.setState({ dialOpen: false });
+  startCreateType = (t) => this.setState({
+    dialOpen: false, createOpen: true, touched: false,
+    draft: { type: t, title: '', when: '', note: '', radius: 1, lat: null, lng: null, editId: null }
+  });
+  setRadius = (i) => this.patch('radius', i);
+  startPlacing = () => this.setState({ placing: true, createOpen: false });
+  cancelPlacing = () => this.setState({ placing: false, createOpen: true });
+
+  savePin = () => {
+    const d = this.state.draft;
+    if (!d.title.trim() || d.lat == null) { this.setState({ touched: true }); return; }
+    const list = this.pins().slice();
+    const now = new Date();
+    const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    if (d.editId) {
+      const i = list.findIndex(x => x.id === d.editId);
+      if (i >= 0) list[i] = { ...list[i], type: d.type, title: d.title.trim(), when: d.when || list[i].when, note: d.note, lat: d.lat, lng: d.lng };
+      this.setState({ pins: list, createOpen: false, sel: d.editId, detail: true });
+      return;
+    }
+    const id = 'p' + Date.now();
+    list.push({
+      id, order: Math.max(...list.map(x => x.order || 0)) + 1, by: this.ME, type: d.type,
+      lat: d.lat, lng: d.lng, title: d.title.trim(), note: d.note,
+      when: d.when || (now.getDate() + ' Th' + (now.getMonth() + 1) + ' ' + now.getFullYear()),
+      month, isNew: true,
+      state: d.type === 'secret' ? 'locked' : undefined,
+      lockNote: d.type === 'secret' ? ('Mở khi cả hai ở trong bán kính ' + ['50 m', '100 m', '250 m'][d.radius]) : ''
+    });
+    this.setState({ pins: list, createOpen: false, sheet: 'peek', mode: 'map' });
+  };
+
+  editSel = () => {
+    const p = this.pins().find(x => x.id === this.state.sel);
+    if (!p) return;
+    this.setState({
+      createOpen: true, touched: false,
+      draft: { type: p.type, title: p.title, when: p.when, note: p.note || '', radius: 1, lat: p.lat, lng: p.lng, editId: p.id }
+    });
+  };
+  askDelete = () => this.setState({ confirm: true });
+  cancelDelete = () => this.setState({ confirm: false });
+  confirmDelete = () => this.setState(s => ({
+    pins: this.pins().filter(x => x.id !== s.sel), sel: null, detail: false, confirm: false
+  }));
+  // Opening a ready Pin is what turns its stored content into visible content.
+  unlockSel = () => this.setState(s => ({
+    pins: this.pins().map(x => (x.id === s.sel ? { ...x, state: undefined, when: 'Đã mở' } : x))
+  }));
+
+  showSheet = () => this.setState({ sheet: 'peek' });
+  toggleSheet = () => this.setState(s => ({ sheet: s.sheet === 'peek' ? 'half' : 'peek' }));
+  handleDown = (e) => { this._dy = e.clientY; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} };
+  handleUp = (e) => {
+    const dy = e.clientY - (this._dy == null ? e.clientY : this._dy);
+    this._dy = null;
+    if (dy > 36) this.setState(s => ({ sheet: s.sheet === 'peek' ? 'hidden' : 'peek' }));
+    else if (dy < -36) this.setState(s => ({ sheet: s.sheet === 'hidden' ? 'peek' : 'half' }));
+    else this.toggleSheet();
+  };
+
+  bridge() {
+    window.pinusMapEvent = (d) => {
+      if (d.kind === 'place') this.setState(s => ({ placing: false, createOpen: true, draft: { ...s.draft, lat: d.lat, lng: d.lng } }));
+      if (d.kind === 'select') this.select(d.id);
+      if (d.kind === 'deselect') this.setState(s => (s.sel ? { sel: null } : s));
+      if (d.kind === 'mapmove') this.setState(s => (s.sheet === 'hidden' || s.placing ? s : { sheet: 'hidden' }));
+    };
+  }
+
+  card = (x) => {
+    const t = this.TYPE[x.type];
+    const st = x.state || 'open';
+    return {
+      id: x.id, title: x.title, when: x.when, note: x.note || '',
+      byName: this.PEOPLE[x.by].name,
+      type: x.type, typeLabel: t.label, color: t.color, glyph: t.glyph,
+      tint: t.color + '22', ring: t.color + '55',
+      locked: st === 'locked', ready: st === 'ready', lockNote: x.lockNote || '',
+      coords: x.lat.toFixed(4) + ', ' + x.lng.toFixed(4),
+      slotId: 'pn-night-' + x.id, slotHint: 'Ảnh của ' + this.PEOPLE[x.by].name,
+      open: () => this.select(x.id),
+      reveal: () => this.reveal(x.id)
+    };
+  };
+
+  renderVals() {
+    this.bridge();
+    const { mode, sel, detail, sheet, filter, createOpen, placing, confirm, space, touched, draft, dialOpen } = this.state;
+    const mapState = this.props.mapState ?? 'populated';
+    const empty = mapState === 'empty';
+    const pins = empty ? [] : this.pins();
+    const style = this.style();
+
+    const p = pins.find(x => x.id === sel);
+    const det = p ? this.card(p) : null;
+
+    // Locked and ready Pins ship no protected content to the client.
+    const payload = pins.map(x => ({
+      id: x.id, order: x.order, by: x.by, byInitial: this.PEOPLE[x.by].name.slice(0, 1),
+      type: x.type, state: x.state || 'open', lat: x.lat, lng: x.lng,
+      title: x.title, when: x.when, isNew: !!x.isNew,
+      lockNote: x.lockNote || '', note: x.state ? '' : (x.note || '')
+    }));
+
+    const open = pins.filter(x => !x.state);
+    const latest = open.slice().sort((a, b) => b.order - a.order)[0];
+    const turnPerson = this.PEOPLE[latest && latest.by === 'mai' ? 'nam' : 'mai'];
+
+    const upcoming = pins.filter(x => x.state).slice(0, 2).map(x => {
+      const c = this.card(x);
+      return {
+        key: 'up-' + x.id, open: c.open, color: c.color, glyph: c.glyph, title: x.title,
+        kicker: c.typeLabel.toUpperCase(),
+        hint: c.ready ? 'Điều kiện đã thoả — mở được' : c.lockNote
+      };
+    });
+
+    const shown = pins.filter(x => filter === 'all' || x.type === filter);
+    const tlRows = [];
+    let curYear = '', curMonth = '';
+    shown.slice().sort((a, b) => (a.month === b.month ? b.order - a.order : (a.month < b.month ? 1 : -1))).forEach(x => {
+      const [yy, mm] = x.month.split('-');
+      if (yy !== curYear) { curYear = yy; curMonth = ''; tlRows.push({ key: 'y-' + yy, isYear: true, isMonth: false, isEntry: false, label: yy }); }
+      if (x.month !== curMonth) { curMonth = x.month; tlRows.push({ key: 'm-' + x.month, isYear: false, isMonth: true, isEntry: false, label: this.MONTHS[+mm].toUpperCase() }); }
+      const c = this.card(x);
+      tlRows.push({
+        ...c, key: 'e-' + x.id, isYear: false, isMonth: false, isEntry: true,
+        rowBg: x.id === sel ? 'rgba(242,231,216,.09)' : 'rgba(242,231,216,.035)',
+        rowRing: x.id === sel ? c.ring : 'rgba(242,231,216,.08)',
+        byColor: this.PEOPLE[x.by].color,
+        rowMeta: [c.byName, c.typeLabel, x.state ? (c.ready ? 'mở được' : 'chưa mở') : c.when].filter(Boolean).join(' · ')
+      });
+    });
+
+    const deckList = shown.slice()
+      .sort((a, b) => (a.month === b.month ? b.order - a.order : (a.month < b.month ? 1 : -1)))
+      .map(x => {
+        const c = this.card(x);
+        return {
+          key: 'd-' + x.id, id: x.id, slotId: c.slotId, slotHint: c.slotHint, title: c.title, note: x.note || '',
+          typeLabel: c.typeLabel, typeColor: c.color, byName: c.byName,
+          color: this.PEOPLE[x.by].color, initial: this.PEOPLE[x.by].name.slice(0, 1),
+          meta: x.state === 'locked' ? 'Chưa mở' : (x.state === 'ready' ? 'Mở được' : c.when)
+        };
+      });
+    const dlen = deckList.length;
+    const dIdx = Math.min(this.state.deckIdx, dlen);
+    const atEnd = dIdx >= dlen;
+    const blank = { slotId: 'pn-deck-empty', slotHint: 'Ảnh', title: '', note: '', typeLabel: '', typeColor: '#E6B455', byName: '', color: '#C9B9A6', initial: '', meta: '' };
+    const topCard = deckList[dIdx] || blank;
+    const nextCard = deckList[dIdx + 1] || blank;
+    const dx = this.state.dx, prog = Math.min(Math.abs(dx) / 140, 1);
+
+    const dayOf = (x) => { const m = String(x.when || '').match(/(\d{1,2})/); return m ? +m[1] : 0; };
+    const monthKeys = [...new Set(shown.map(x => x.month))].sort();
+    const calMonths = monthKeys.map(mk => {
+      const [my, mm] = mk.split('-').map(Number);
+      const list = shown.filter(x => x.month === mk);
+      const byDay = {}, undated = [];
+      list.forEach(x => { const d = dayOf(x); if (d) (byDay[d] = byDay[d] || []).push(x); else undated.push(x); });
+      const daysIn = new Date(my, mm, 0).getDate();
+      const lead = (new Date(my, mm - 1, 1).getDay() + 6) % 7;
+      const cells = [];
+      for (let i = 0; i < lead; i++) cells.push({ key: mk + '-p' + i, plain: false, hasPin: false, day: '', dayColor: 'transparent', cellBg: 'transparent', ringCol: 'transparent' });
+      for (let d = 1; d <= daysIn; d++) {
+        const day = byDay[d] || [], p = day[0];
+        const today = new Date();
+        const isToday = today.getFullYear() === my && today.getMonth() + 1 === mm && today.getDate() === d;
+        cells.push(p
+          ? { key: mk + '-' + d, plain: false, hasPin: true, day: String(d), dayColor: '#F2E7D8', cellBg: 'transparent',
+              ringCol: isToday ? 'rgba(230,180,85,.75)' : 'transparent',
+              title: p.title, short: p.title, byColor: this.PEOPLE[p.by].color,
+              photo: (typeof window.imageSlotSrc === 'function' && window.imageSlotSrc('pn-night-' + p.id)) || '',
+              photoBg: (typeof window.imageSlotSrc === 'function' && window.imageSlotSrc('pn-night-' + p.id)) ? ('url("' + window.imageSlotSrc('pn-night-' + p.id) + '")') : 'none',
+              hasPhoto: !!(typeof window.imageSlotSrc === 'function' && window.imageSlotSrc('pn-night-' + p.id)),
+              tint: 'linear-gradient(160deg,' + this.TYPE[p.type].color + '22,rgba(16,12,10,.1))',
+              more: day.length > 1, moreLabel: '+' + (day.length - 1),
+              open: () => this.select(p.id) }
+          : { key: mk + '-' + d, plain: true, hasPin: false, day: String(d), dayColor: isToday ? '#E6B455' : 'rgba(223,207,186,.34)', cellBg: 'transparent', ringCol: isToday ? 'rgba(230,180,85,.55)' : 'rgba(242,231,216,.055)' });
+      }
+      return {
+        key: mk, label: this.MONTHS[mm] + ' ' + my, count: list.length + ' điều', cells,
+        hasUndated: undated.length > 0,
+        undated: undated.map(x => ({
+          key: 'u-' + x.id, title: x.title, byColor: this.PEOPLE[x.by].color,
+          meta: x.state === 'ready' ? 'mở được' : 'chưa có ngày', open: () => this.select(x.id)
+        }))
+      };
+    });
+
+    const ct = this.TYPE[draft.type];
+    const typeKeys = (draft.editId && !['memory', 'plan', 'secret'].includes(draft.type))
+      ? [draft.type] : ['memory', 'plan', 'secret'];
+    const createTypes = typeKeys.map(k => {
+      const t = this.TYPE[k], on = draft.type === k, fixed = typeKeys.length === 1;
+      return {
+        key: k, label: t.label, color: t.color, glyph: t.glyph, pick: fixed ? (() => {}) : (() => this.setCreateType(k)),
+        bg: on ? t.color + '1F' : 'rgba(242,231,216,.04)',
+        ring: on ? t.color : 'rgba(242,231,216,.1)',
+        fg: on ? '#F2E7D8' : '#B7A695'
+      };
+    });
+    const radii = ['50 m', '100 m', '250 m'].map((label, i) => ({
+      key: label, label, pick: () => this.setRadius(i),
+      bg: draft.radius === i ? 'rgba(155,126,200,.24)' : 'transparent',
+      fg: draft.radius === i ? '#DCC9F5' : '#8A7A6B',
+      ring: draft.radius === i ? 'rgba(155,126,200,.5)' : 'rgba(242,231,216,.12)'
+    }));
+
+    const styles = Object.keys(this.STYLES).map(k => {
+      const w = this.STYLES[k], on = style === k;
+      return {
+        key: k, label: w.label, desc: w.desc, art: w.art, pick: () => this.setStyle(k),
+        bg: on ? 'rgba(230,180,85,.12)' : 'rgba(242,231,216,.04)',
+        ring: on ? '#E6B455' : 'rgba(242,231,216,.1)',
+        stroke: on ? '#E6B455' : '#8A7A6B',
+        fg: on ? '#F2E7D8' : '#B7A695'
+      };
+    });
+
+    const noLoc = draft.lat == null;
+    const sheetHidden = sheet === 'hidden' || empty || mapState !== 'populated' || mode !== 'map' || placing;
+    const weaveCopy = {
+      path: ['SỢI VÀNG TRÊN BẢN ĐỒ', 'Mỗi lần một người ghim ngay sau người kia, bản đồ nối hai điểm đó bằng một sợi vàng.'],
+      orbit: ['VÒNG QUANH TÂM CHUNG', 'Mỗi lượt thêm một vòng quanh tâm của thế giới chung. Càng nhiều lượt, vòng càng rộng.'],
+      bloom: ['MỌC TỪ MỘT GỐC', 'Mỗi điều đã ghim là một nhánh mọc ra từ gốc chung; nhánh dày hơn ở những lần hai người thay nhau.']
+    }[style];
+
+    return {
+      pinsJson: JSON.stringify(payload),
+      selId: sel || '',
+      threadAttr: (this.props.showThread ?? true) ? '1' : '0',
+      styleAttr: style,
+      placingAttr: placing ? '1' : '0',
+      styleCaption: 'World Style · ' + this.STYLES[style].label,
+      lights: this.LIGHTS.map(([left, top, size, dur, delay], i) => ({ key: i, left, top, size, dur, delay })),
+
+      loadingDisplay: mapState === 'loading' ? 'flex' : 'none',
+      errorDisplay: mapState === 'error' ? 'flex' : 'none',
+      emptyDisplay: empty ? 'flex' : 'none',
+      placingDisplay: placing ? 'flex' : 'none',
+      confirmDisplay: confirm ? 'flex' : 'none',
+      fabDisplay: (mode === 'map' && mapState === 'populated' && !empty && !placing) ? 'flex' : 'none',
+      fabBottom: sheetHidden ? 128 : 172,
+      fabBg: dialOpen ? '#F2E7D8' : '#E6B455',
+      fabFg: '#1B1512',
+      fabRot: dialOpen ? 135 : 0,
+      haloOp: dialOpen ? 0 : 1,
+      dialExpanded: dialOpen ? 'true' : 'false',
+      dialScrimOp: dialOpen ? 0.52 : 0,
+      dialScrimOp2: dialOpen ? 1 : 0,
+      dialScrimBlur: dialOpen ? 6 : 0,
+      dialPE: dialOpen ? 'auto' : 'none',
+      dialItems: ['memory', 'plan', 'secret'].map((k, i) => {
+        const t = this.TYPE[k];
+        return {
+          key: k, label: t.label, color: t.color, glyph: t.glyph,
+          tint: t.color + '26', ring: t.color + '66',
+          op: dialOpen ? 1 : 0,
+          ty: dialOpen ? 0 : 14,
+          sc: dialOpen ? 1 : 0.86,
+          delay: dialOpen ? (2 - i) * 45 : i * 30,
+          pe: dialOpen ? 'auto' : 'none',
+          pick: () => this.startCreateType(k)
+        };
+      }),
+      toggleDial: this.toggleDial,
+      closeDial: this.closeDial,
+
+      sheetY: sheetHidden ? 700 : (sheet === 'half' ? 154 : 516),
+      recallOpacity: (sheetHidden && mode === 'map' && mapState === 'populated' && !empty && !placing) ? 1 : 0,
+      recallY: sheetHidden ? 0 : 30,
+      recallPE: (sheetHidden && mode === 'map' && mapState === 'populated' && !empty && !placing) ? 'auto' : 'none',
+      recallLabel: pins.length + ' điều đã ghim',
+
+      tlY: mode === 'timeline' ? 0 : 900,
+      detailY: (p && detail) ? 0 : 980,
+      createY: createOpen ? 0 : 980,
+      spaceY: space ? 0 : 980,
+      mapTabBg: mode === 'map' ? '#F2E7D8' : 'transparent',
+      mapTabFg: mode === 'map' ? '#1B1512' : '#B7A695',
+      tlTabBg: mode === 'timeline' ? '#F2E7D8' : 'transparent',
+      tlTabFg: mode === 'timeline' ? '#1B1512' : '#B7A695',
+
+      latestTitle: latest ? latest.title : '',
+      latestNote: latest ? latest.note : '',
+      latestColor: latest ? this.TYPE[latest.type].color : '#E6B455',
+      latestMeta: latest ? this.PEOPLE[latest.by].name + ' ghim · ' + latest.when : '',
+      openLatest: () => { if (latest) this.select(latest.id); },
+      turnInitial: turnPerson.name.slice(0, 1),
+      turnTitle: 'Lượt của ' + turnPerson.name,
+      turnSub: latest ? this.PEOPLE[latest.by].name + ' vừa ghim · ' + latest.when : '',
+      upcoming,
+      weaveTitle: weaveCopy[0], weaveBody: weaveCopy[1],
+
+      tlCount: pins.length + ' điều trong thế giới chung',
+      tlRows, tlEmpty: tlRows.length === 0,
+      calMonths,
+      weekDays: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((l, i) => ({
+        key: l, label: l, color: i > 4 ? 'rgba(230,180,85,.6)' : 'rgba(138,122,107,.9)'
+      })),
+      topCard, nextCard,
+      dragX: dx, dragRot: dx * 0.035,
+      deckTransition: this.state.dragging ? 'none' : 'transform .34s cubic-bezier(.2,.85,.24,1),opacity .34s ease',
+      nextScale: 0.94 + prog * 0.06, nextOpacity: 0.5 + prog * 0.5,
+      hintNextOp: dx < -12 ? Math.min(-dx / 90, 1) : 0,
+      hintPrevOp: dx > 12 ? Math.min(dx / 90, 1) : 0,
+      cardsDisplay: atEnd ? 'none' : 'block',
+      endDisplay: atEnd ? 'flex' : 'none',
+      nextStackDisplay: (atEnd || dIdx + 1 >= dlen) ? 'none' : 'block',
+      deckPos: atEnd ? 'Hết' : (dlen ? (dIdx + 1) + '/' + dlen : '0/0'),
+      deckProg: dlen ? Math.round(Math.min(dIdx + 1, dlen) / dlen * 100) : 0,
+      swipeHintOp: (dIdx === 0 && !atEnd && dlen > 1) ? 1 : 0,
+      swipeHintH: (dIdx === 0 && !atEnd && dlen > 1) ? 28 : 0,
+      deckAgain: () => this.setState({ deckIdx: 0, dx: 0 }),
+      deckPrev: () => this.deckStep(-1), deckNextBtn: () => this.deckStep(1),
+      openTop: () => { if (deckList[dIdx]) this.select(deckList[dIdx].id); else this.startCreate(); },
+      openTopLabel: atEnd ? 'Ghim điều mới' : 'Mở chi tiết',
+      dragStart: this.dragStart, dragMove: this.dragMove, dragEnd: this.dragEnd,
+      toDeck: this.toDeck, toList: this.toList,
+      deckDisplay: this.state.tlView === 'deck' ? 'flex' : 'none',
+      listDisplay: this.state.tlView === 'list' ? 'flex' : 'none',
+      deckTabBg: this.state.tlView === 'deck' ? 'rgba(242,231,216,.14)' : 'transparent',
+      deckTabFg: this.state.tlView === 'deck' ? '#F2E7D8' : '#8A7A6B',
+      listTabBg: this.state.tlView === 'list' ? 'rgba(242,231,216,.14)' : 'transparent',
+      listTabFg: this.state.tlView === 'list' ? '#F2E7D8' : '#8A7A6B',
+
+      detail: det ? {
+        ...det,
+        showMedia: !det.locked && !det.ready,
+        showLock: det.locked || det.ready,
+        showNote: !det.locked && !det.ready,
+        showOpen: det.ready,
+        openLabel: 'Mở ' + det.typeLabel.toLowerCase(),
+        lockTitle: det.ready ? 'Điều kiện đã thoả' : (det.type === 'capsule' ? 'Khoá theo thời gian' : 'Khoá theo vị trí'),
+        lockBody: det.ready ? det.lockNote + '. Nội dung chỉ hiện sau khi mở.'
+                            : det.lockNote + '. Trước đó, ghi chú và ảnh không được tải về máy.',
+        dateLabel: det.type === 'plan' ? 'Dự định' : (det.type === 'capsule' ? 'Mở lúc' : (det.locked || det.ready ? 'Trạng thái' : 'Đã xảy ra')),
+        dateValue: det.when
+      } : { showMedia: false, showLock: false, showNote: false, showOpen: false, color: '#E6B455', glyph: this.TYPE.memory.glyph, tint: 'transparent', ring: 'transparent', title: '', note: '', typeLabel: '', byName: '', coords: '', dateLabel: '', dateValue: '', slotId: 'pn-none', slotHint: '', lockTitle: '', lockBody: '', openLabel: '' },
+      detailBack: mode === 'timeline' ? 'Dòng thời gian' : 'Bản đồ',
+      closeDetail: this.closeDetail,
+      revealSel: () => { if (sel) this.reveal(sel); },
+      unlockSel: this.unlockSel,
+      editSel: this.editSel, askDelete: this.askDelete,
+      confirmDelete: this.confirmDelete, cancelDelete: this.cancelDelete,
+
+      createTypes, radii, styles,
+      createHeading: draft.editId ? 'Sửa điều đã ghim' : 'Ghim điều mới',
+      createColor: ct.color,
+      createCta: draft.editId ? 'Lưu thay đổi' : ('Lưu ' + ct.label.toLowerCase()),
+      createIsSecret: draft.type === 'secret',
+      createDateLabel: { plan: 'NGÀY DỰ ĐỊNH (KHÔNG BẮT BUỘC)', secret: 'NGÀY GHIM', capsule: 'NGÀY MỞ' }[draft.type] || 'NGÀY ĐÃ XẢY RA',
+      createDatePlaceholder: draft.type === 'plan' ? 'Chọn ngày muốn đi' : (draft.type === 'capsule' ? 'Chọn ngày mở hộp' : 'Chọn ngày'),
+      draftTitle: draft.title, draftWhen: draft.when, draftNote: draft.note,
+      draftSlotId: draft.editId ? ('pn-night-' + draft.editId) : 'pn-create-media',
+      showTitleError: touched && !draft.title.trim(),
+      titleRing: (touched && !draft.title.trim()) ? 'rgba(194,102,79,.6)' : 'rgba(242,231,216,.12)',
+      locText: noLoc ? (touched ? 'Chưa chọn vị trí' : 'Chọn trên bản đồ') : (draft.lat.toFixed(4) + ', ' + draft.lng.toFixed(4)),
+      locCta: noLoc ? 'Chọn' : 'Đổi',
+      locBg: (touched && noLoc) ? 'rgba(194,102,79,.12)' : 'rgba(242,231,216,.05)',
+      locRing: (touched && noLoc) ? 'rgba(194,102,79,.5)' : 'rgba(242,231,216,.1)',
+      locFg: noLoc ? '#B7A695' : '#F2E7D8',
+      locIcon: noLoc ? '#8A7A6B' : '#E6B455',
+      startCreate: this.startCreate, closeCreate: this.closeCreate, savePin: this.savePin,
+      setTitle: this.setTitle, setWhen: this.setWhen, setNote: this.setNote,
+      startPlacing: this.startPlacing, cancelPlacing: this.cancelPlacing,
+
+      spaceSince: pins.length + ' điều đã ghim từ Th3 2026',
+      openSpace: this.openSpace, closeSpace: this.closeSpace,
+      toMap: this.toMap, toTimeline: this.toTimeline, retry: this.retry,
+      handleDown: this.handleDown, handleUp: this.handleUp, showSheet: this.showSheet
+    };
+  }
+}
+</script>
+</body>
+</html>

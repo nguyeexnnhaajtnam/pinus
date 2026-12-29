@@ -29,3 +29,24 @@ outside the caller's membership or unusable invitations, 409 for membership conf
 
 Space profile updates need a defined editable profile. Ownership-dependent operations and
 replacement enrollment remain gated. Shared memory HTTP routes and media are outside Phase 2.
+
+## Phase 3 endpoints
+
+All paths in this table begin with `/spaces/{space_id}` and require an active member.
+
+| Method and suffix | Contract |
+|---|---|
+| `GET /items` | Returns `items` and nullable `next_cursor`. Use `limit` from 1 to 50 and pass `cursor` unchanged. |
+| `POST /items` | Accepts optional `body`, `location`, and ordered `media_ids`. Returns the published memory with 201. |
+| `GET /items/{id}` | Returns one visible memory with authorship, editor, timestamps, and version. |
+| `PATCH /items/{id}` | Supplies the current `version` and changed fields. Explicit null clears body or location. An empty `media_ids` clears attachments. |
+| `DELETE /items/{id}?version=...` | Tombstones the memory and returns 204. |
+| `GET /map` | Returns geotagged marker IDs, location, and optional `thumbnail_id`, with the same cursor envelope. |
+| `POST /media/uploads` | Takes `mime_type` and `size`. Returns reservation ID, signed staging PUT URL, exact headers, and expiration. |
+| `POST /media/uploads/{id}/complete` | Validates and seals the uploader's reservation. Returns the same asset ID on a successful retry. |
+| `GET /media/{id}/access` | Returns a short-lived preview URL. Pass `original=true` for a validated full-size image or playable MP4. |
+
+Location has `latitude`, `longitude` and optional `place_name`. Each attachment in an item
+contains ID, MIME type, dimensions, and optional duration. Feed and Map carry references only.
+A stale edit/delete returns 409 with `stale_memory`. Missing or unauthorized content returns
+404. Invalid content/media returns 422. Storage failures return 503.

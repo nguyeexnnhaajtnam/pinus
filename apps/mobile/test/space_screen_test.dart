@@ -6,7 +6,7 @@ import 'package:pinus_mobile/core/auth/secure_token_storage.dart';
 import 'package:pinus_mobile/core/config/app_config.dart';
 
 void main() {
-  testWidgets('default build shows Space with development sign-in disabled', (
+  testWidgets('default build shows Pinus with development sign-in disabled', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -24,7 +24,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Space'), findsOneWidget);
+    expect(find.text('Pinus'), findsOneWidget);
     expect(find.text('Sign-in is unavailable in this build.'), findsOneWidget);
     expect(find.text('Development sign-in'), findsNothing);
   });

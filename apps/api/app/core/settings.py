@@ -1,7 +1,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -16,6 +16,18 @@ class Settings(BaseSettings):
     database_url: SecretStr
     database_timeout: float = Field(default=3, gt=0, le=30)
     dev_credentials: dict[UUID, SecretStr] = Field(default_factory=dict)
+    media_bucket: str | None = None
+    media_endpoint: AnyHttpUrl | None = None
+    media_region: str = "us-east-1"
+    media_access_key: SecretStr | None = None
+    media_secret_key: SecretStr | None = None
+    image_max_bytes: int = Field(default=10 * 1024**2, gt=0, le=32 * 1024**2)
+    video_max_bytes: int = Field(default=40 * 1024**2, gt=0, le=128 * 1024**2)
+    video_max_seconds: int = Field(default=90, gt=0, le=300)
+    memory_max_attachments: int = Field(default=6, gt=0, le=20)
+    media_formats: set[
+        Literal["image/jpeg", "image/png", "image/webp", "video/mp4"]
+    ] = {"image/jpeg", "image/png", "image/webp", "video/mp4"}
 
     @model_validator(mode="after")
     def validate_dev_credentials(self):
@@ -30,6 +42,14 @@ class Settings(BaseSettings):
             )
         if len(set(secrets)) != len(secrets):
             raise ValueError("Development credentials must be distinct")
+        if bool(self.media_access_key) != bool(self.media_secret_key):
+            raise ValueError("Configure both storage credential fields or neither")
+        if (
+            self.environment == "production"
+            and self.media_endpoint
+            and self.media_endpoint.scheme != "https"
+        ):
+            raise ValueError("Production storage endpoints require HTTPS")
         return self
 
     @field_validator("database_url")

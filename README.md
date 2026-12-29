@@ -124,3 +124,26 @@ in with a second credential to accept it. For the automated suite, point
 The HTTP integration fixture starts Uvicorn on a loopback ephemeral port.
 
 See [API contracts](docs/API_CONTRACTS.md) and [security model](docs/SECURITY_MODEL.md).
+
+## Phase 3 development media
+
+Set `PINUS_MEDIA_BUCKET` to an existing private bucket and optionally set
+`PINUS_MEDIA_ENDPOINT` and `PINUS_MEDIA_REGION` for a compatible S3 service. Use the SDK
+credential chain or fill `PINUS_MEDIA_ACCESS_KEY` and `PINUS_MEDIA_SECRET_KEY` in the ignored
+environment file. The endpoint must be reachable from both FastAPI and Flutter because signed
+URLs preserve its host. For Android debug with loopback storage, forward both service ports
+with ADB reverse and build with a loopback API URL. Use HTTPS for a shared environment.
+
+Development proposals default to 10 MiB per image, 40 MiB per video, six attachments per memory,
+and 90 seconds per H.264 MP4. Override with `PINUS_IMAGE_MAX_BYTES`, `PINUS_VIDEO_MAX_BYTES`,
+`PINUS_MEMORY_MAX_ATTACHMENTS`, and `PINUS_VIDEO_MAX_SECONDS`. Supported inputs are configured
+with the JSON list `PINUS_MEDIA_FORMATS` and default to JPEG, PNG, WebP, and MP4.
+Upload reservations expire after 10 minutes. Ready uploads can be attached for 24 hours.
+
+Run `uv run --locked python -m app.modules.media.cleanup` periodically from `apps/api`.
+The command is retryable and reports failed rows without marking them cleaned. Give the storage
+bucket a staging-only lifecycle rule as a fallback. Shared content retains its stored binaries.
+
+To enable the opt-in S3 tests, use a disposable loopback endpoint and a private bucket with a
+`pinus-test-` prefix. Set `PINUS_TEST_MEDIA_ENDPOINT`, `PINUS_TEST_MEDIA_BUCKET`,
+`PINUS_TEST_MEDIA_ACCESS_KEY`, and `PINUS_TEST_MEDIA_SECRET_KEY` alongside the test database URL.

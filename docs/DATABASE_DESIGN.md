@@ -9,6 +9,9 @@ erDiagram
     USERS ||--o{ AUTH_SESSIONS : authenticates
     USERS ||--o{ SPACE_INVITATIONS : issues
     SPACES ||--o{ SPACE_INVITATIONS : authorizes
+    SPACES ||--o{ MEDIA_ASSETS : owns
+    USERS ||--o{ MEDIA_ASSETS : uploads
+    MEMORIES o|--o{ MEDIA_ASSETS : attaches
     USERS {
         uuid id PK
     }
@@ -31,9 +34,12 @@ erDiagram
         uuid id PK
         uuid space_id FK
         uuid author_id FK
+        uuid editor_id FK
+        int version
         text body
         float latitude
         float longitude
+        text place_name
         timestamptz created_at
         timestamptz updated_at
         timestamptz deleted_at
@@ -55,6 +61,23 @@ erDiagram
         timestamptz expires_at
         timestamptz accepted_at
         timestamptz revoked_at
+    }
+    MEDIA_ASSETS {
+        uuid id PK
+        uuid space_id FK
+        uuid uploaded_by FK
+        uuid memory_id FK
+        string declared_mime
+        int declared_size
+        int size
+        int width
+        int height
+        float duration
+        int sort_order
+        timestamptz ready_at
+        timestamptz expires_at
+        timestamptz detached_at
+        timestamptz staging_cleaned_at
     }
 ```
 
@@ -78,3 +101,14 @@ current deletion request ID. To run the full integration suite,
 create a disposable loopback database named `pinus_phase1b`, set both `PINUS_DATABASE_URL` and
 `PINUS_TEST_DATABASE_URL` to its asyncpg URL, then run `alembic upgrade head` and `pytest` from
 `apps/api`. Run downgrade rehearsals before inserting data.
+
+Revision `0003` adds the editor, version, place name, ordered feed index, and reservations that
+become media assets. Original authorship remains unchanged during edits. A composite foreign key
+binds the attachment to a memory in the same Space. The reservation UUID uniquely determines
+the staging, validated original, and thumbnail keys. No binary data lives in PostgreSQL.
+
+Phase 3 replaces the original text-or-location check with deferred content checks over the
+memory and its live attachments. They run at commit, after attachment changes have been flushed.
+The prior coordinate check still enforces pairing and geographic range. A rollback to `0002`
+is limited to data compatible with the old text/location constraint. The rollback cannot represent
+attachments, and the migration rejects media-only memories that cannot fit the old constraint.

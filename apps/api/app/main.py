@@ -17,7 +17,12 @@ from app.core.database import get_session
 from app.core.settings import Settings
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.service import Unauthorized
+from app.modules.content.router import router as content_router
+from app.modules.content.service import InvalidContent, StaleMemory
 from app.modules.invitations.service import InvitationRateLimited, InvitationUnavailable
+from app.modules.media.router import router as media_router
+from app.modules.media.service import UploadLimit
+from app.modules.media.storage import InvalidMedia, Storage, StorageUnavailable
 from app.modules.spaces.router import router as space_router
 from app.modules.spaces.service import MembershipChangeUnavailable, SpaceUnavailable
 
@@ -43,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
+        application.state.media_processing_slots = asyncio.Semaphore(2)
         engine = create_async_engine(
             config.database_url.get_secret_value(),
             pool_pre_ping=True,
@@ -56,11 +62,43 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await engine.dispose()
 
     app = FastAPI(title="Pinus", lifespan=lifespan)
+    app.state.settings = config
+    app.state.storage = Storage(config) if config.media_bucket else None
     app.state.dev_credentials = (
         config.dev_credentials if config.environment != "production" else {}
     )
     app.include_router(auth_router)
     app.include_router(space_router)
+    app.include_router(content_router)
+    app.include_router(media_router)
+
+    @app.exception_handler(InvalidContent)
+    async def invalid_content(request: Request, exc: InvalidContent):
+        return error(
+            request, 422, "invalid_content", "Invalid memory, attachment, or cursor"
+        )
+
+    @app.exception_handler(StaleMemory)
+    async def stale_memory(request: Request, exc: StaleMemory):
+        return error(
+            request, 409, "stale_memory", "The memory was changed by another request"
+        )
+
+    @app.exception_handler(InvalidMedia)
+    async def invalid_media(request: Request, exc: InvalidMedia):
+        return error(
+            request, 422, "invalid_media", "The upload is invalid, missing, or expired"
+        )
+
+    @app.exception_handler(StorageUnavailable)
+    async def unavailable_storage(request: Request, exc: StorageUnavailable):
+        return error(
+            request, 503, "storage_unavailable", "Media storage is unavailable"
+        )
+
+    @app.exception_handler(UploadLimit)
+    async def upload_limit(request: Request, exc: UploadLimit):
+        return error(request, 429, "upload_limit", "Too many outstanding uploads")
 
     @app.exception_handler(Unauthorized)
     async def unauthorized(request: Request, exc: Unauthorized):

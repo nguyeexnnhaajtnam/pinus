@@ -32,3 +32,24 @@ enrollment and departure serialize on the Space row. Rejection and membership ch
 stale approvals. Deletion marks the Space and closes memberships while retaining stored records.
 Account deletion, ownership, replacement membership, physical purging, and long-term retention
 remain unresolved.
+
+## Phase 3 private media
+
+Uploads use a signed PUT on a UUID-derived staging key with signed length and MIME headers.
+Completion downloads the exact number of bytes and validates those bytes locally. Only the
+server writes distinct validated keys. Replaying the signed PUT cannot change those keys.
+Completion commits ready metadata only after both writes succeed. A retry can replace partial
+validated output until the ready transaction commits. Only the uploader can complete or first
+attach the asset. Both active members can retain, reorder, or remove existing attachments.
+
+Images are decoded with a pixel limit, oriented, and exported to metadata-free JPEG with a
+bounded thumbnail. MP4 input uses the bundled FFmpeg runtime, a time budget and dimension and
+duration limits. Playback output preserves H.264 video and optional audio with container metadata
+removed. Keep processing dependencies patched. Storage, format and thumbnail failures keep the
+reservation unpublished. Configure bucket privacy independently of the API.
+
+Private signed GETs expire after two minutes. Membership revocation or tombstoning blocks new
+authorizations, and issued links can remain usable until expiration. The cleanup command uses
+retryable database claims, preserves attached and historically attached objects, and removes
+expired staging and abandoned validated copies. Configure a storage-side expiry rule for the
+`staging/` prefix as a backstop for late uploads. Keep the `validated/` prefix outside that rule.

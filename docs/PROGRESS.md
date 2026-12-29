@@ -1,5 +1,50 @@
 # Pinus progress
 
+## Phase 4: mobile UI in Cherry Milk
+
+The app now has Map and Space destinations, a global compose action, and separate sign-in,
+onboarding, memory details, invitation, and settings screens. Colors are defined once in
+`apps/mobile/lib/app/cherry_milk.dart`. No API or database behavior changed.
+
+- `dart analyze` reported no issues and 43 Flutter tests passed. They cover WCAG AA contrast of
+  the palette in both themes, disabled and destructive buttons, tap targets, labels, large text,
+  onboarding, invitations, departure, deletion across both views, retry, failed refresh, theme
+  persistence, and sign-out.
+- [Screenshots](design/cherry-milk) of 11 states in each theme are rendered by Flutter's test
+  engine with a fake API and generated pictures. `test/visual_review_test.dart` describes how to
+  recreate them.
+- A debug build ran on an Android emulator against live FastAPI, PostgreSQL 18, and SeaweedFS.
+  Development sign-in, Space creation, invitation copy, photo display, editing, deletion, offline
+  refresh, theme persistence, and sign-out worked.
+  [Emulator captures](design/cherry-milk/android-emulator) show it. The second member and the
+  photos were added through the API, so the photo picker and video playback were not exercised.
+
+Map is a shell. It lists the markers returned by `GET /map` with selection and a preview, and
+states that the map is unavailable. MapLibre, clustering, and choosing a location on a map remain.
+A physical-device walkthrough and performance measurements remain unverified.
+
+## Phase 3
+
+Phase 2 is checkpointed at `df6c9d5`. Implementation is on `feature/pinus-phase-3`.
+The new revision is `0003`. The Space feed and Map projection read the same versioned
+memories. The development Flutter feed and composer use the content API, direct object
+uploads, thumbnail loading, and on-demand playback.
+
+- Ruff lint and formatting passed. `python -m pytest -x -q` reported 24 passed and one
+  existing Starlette TestClient deprecation warning.
+- Alembic upgraded from `0002` and from empty PostgreSQL 18. The clean database downgraded
+  to `0002` and base and re-upgraded. `alembic check` reported no drift.
+- Real HTTP acceptance ran with Uvicorn, PostgreSQL 18, and private loopback SeaweedFS 4.59.
+  It covered text, images, video, mixed location memories, shared feed and Map, authorship,
+  conflicts, deletion, denied outsiders and former members, signed range playback, staging
+  overwrite isolation, and expired staging cleanup with attached objects preserved.
+- `flutter analyze --no-pub` passed and `flutter test --no-pub --reporter expanded` passed
+  25 tests. Flutter tests covered feed, composing, conflict draft retention, deletion, and
+  upload retry/refresh. The Windows build-link workaround was restored after the run.
+
+Production identity configuration, physical-device playback and performance, and production
+storage configuration remain unverified. Ownership and shared retention policies remain open.
+
 ## Phase 2
 
 ### Phase 1B verification before public APIs

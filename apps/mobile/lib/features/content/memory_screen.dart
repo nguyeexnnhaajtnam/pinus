@@ -1,0 +1,244 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pinus_mobile/app/cherry_milk.dart';
+import 'package:pinus_mobile/app/widgets.dart';
+import 'package:pinus_mobile/features/content/composer.dart';
+import 'package:pinus_mobile/features/content/content_api.dart';
+import 'package:pinus_mobile/features/content/memory_media.dart';
+
+/// Opens a memory, fetching it first when the caller only has its ID.
+Future<void> openMemory(
+  BuildContext context,
+  String space,
+  String id, {
+  Map<String, dynamic>? row,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (context) => MemoryScreen(space: space, id: id, row: row),
+  ),
+);
+
+List<Map<String, dynamic>> memoryMedia(Map<String, dynamic> row) =>
+    (row['media'] as List? ?? const []).cast<Map<String, dynamic>>();
+
+String? memoryDate(BuildContext context, Map<String, dynamic> row) {
+  final created = DateTime.tryParse(row['created_at'] as String? ?? '');
+  return created == null
+      ? null
+      : MaterialLocalizations.of(context).formatFullDate(created.toLocal());
+}
+
+String? placeLabel(Map? location) => location == null
+    ? null
+    : location['place_name'] as String? ??
+          '${location['latitude']}, ${location['longitude']}';
+
+class PlaceLine extends StatelessWidget {
+  const PlaceLine(this.place, {super.key});
+  final String place;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        Icon(Icons.place_outlined, size: 18, color: color),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            place,
+            style: theme.textTheme.bodyMedium?.copyWith(color: color),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class MemoryScreen extends ConsumerStatefulWidget {
+  const MemoryScreen({
+    super.key,
+    required this.space,
+    required this.id,
+    this.row,
+  });
+  final String space;
+  final String id;
+  final Map<String, dynamic>? row;
+
+  @override
+  ConsumerState<MemoryScreen> createState() => _MemoryScreenState();
+}
+
+class _MemoryScreenState extends ConsumerState<MemoryScreen> {
+  late Map<String, dynamic>? _row = widget.row;
+  String? _error;
+  bool _working = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_row == null) _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final row = await ref
+          .read(contentApiProvider)
+          .getItem(widget.space, widget.id);
+      if (mounted) setState(() => _row = row);
+    } catch (error) {
+      if (mounted) setState(() => _error = contentError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _edit() async {
+    final saved = await showComposer(context, widget.space, memory: _row);
+    if (mounted && saved == true) await _load();
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this memory?'),
+        content: const Text('It will be removed for both of you.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            style: CherryMilk.destructive(context),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => _working = true);
+    try {
+      await ref
+          .read(contentApiProvider)
+          .delete(widget.space, widget.id, _row!['version'] as int);
+      if (!mounted) return;
+      ref.read(contentRevisionProvider.notifier).bump();
+      Navigator.pop(context);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(contentError(error)),
+          action: SnackBarAction(label: 'Refresh', onPressed: _refresh),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    ref.read(contentRevisionProvider.notifier).bump();
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final row = _row;
+    final date = row == null ? null : memoryDate(context, row);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Memory')),
+      body: _error != null
+          ? Center(
+              child: StatusView(
+                icon: Icons.cloud_off_outlined,
+                title: 'This memory could not be opened',
+                message: _error,
+                onRetry: _load,
+              ),
+            )
+          : row == null
+          ? const Center(
+              child: CircularProgressIndicator(
+                semanticsLabel: 'Loading memory',
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                for (final asset in memoryMedia(row))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: AspectRatio(
+                      aspectRatio: MemoryMedia.aspectRatio(asset),
+                      child: MemoryMedia(
+                        space: widget.space,
+                        asset: asset,
+                        original: true,
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (date != null)
+                        Text(
+                          date,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      if (row['body'] case final String body) ...[
+                        const SizedBox(height: 8),
+                        SelectableText(
+                          body,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      ],
+                      if (placeLabel(row['location'] as Map?)
+                          case final place?) ...[
+                        const SizedBox(height: 12),
+                        PlaceLine(place),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+      bottomNavigationBar: row == null || _error != null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _working ? null : _edit,
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('Edit'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton.icon(
+                      style: CherryMilk.destructive(context),
+                      onPressed: _working ? null : _delete,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Delete'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
