@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AppConfig {
@@ -22,6 +23,7 @@ class AppConfig {
     String rawUrl, {
     String? googleServerClientId,
     bool appleSignInEnabled = false,
+    bool requireHttps = kReleaseMode,
   }) {
     if (rawUrl.trim().isEmpty) {
       throw const FormatException('API_BASE_URL is required');
@@ -34,6 +36,9 @@ class AppConfig {
       throw const FormatException(
         'API_BASE_URL must be an absolute HTTP(S) URL',
       );
+    }
+    if (requireHttps && uri.scheme != 'https') {
+      throw const FormatException('API_BASE_URL must use HTTPS in release');
     }
     final googleId = googleServerClientId?.trim();
     return AppConfig(

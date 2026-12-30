@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pinus_mobile/core/auth/auth_controller.dart';
+import 'package:pinus_mobile/core/auth/auth_failure.dart';
 import 'package:pinus_mobile/core/config/app_config.dart';
 import 'package:pinus_mobile/core/network/dio_provider.dart';
 import 'package:pinus_mobile/features/auth/data/apple_login_adapter.dart';
@@ -114,6 +116,12 @@ class SocialLoginController extends Notifier<SocialLoginState> {
             errorMessage: 'Sign-in could not be completed',
           );
       }
+    } on DioException catch (error) {
+      state = state.copyWith(
+        errorMessage: error.response?.statusCode == 401
+            ? 'Sign-in could not be completed'
+            : AuthFailure.of(error).message,
+      );
     } on Object {
       state = state.copyWith(errorMessage: 'Sign-in could not be completed');
     } finally {

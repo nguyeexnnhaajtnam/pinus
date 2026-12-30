@@ -68,6 +68,8 @@ class _MemoryFeedState extends ConsumerState<MemoryFeed> {
   @override
   Widget build(BuildContext context) {
     ref.listen(contentRevisionProvider, (_, _) => _load(reset: true));
+    if (_items.isEmpty) return SliverStatus(child: _footer());
+    final bottom = MediaQuery.paddingOf(context).bottom + 16;
     final now = DateTime.now();
     final groups = <(String?, List<Map<String, dynamic>>)>[];
     for (final row in _items) {
@@ -76,7 +78,7 @@ class _MemoryFeedState extends ConsumerState<MemoryFeed> {
       groups.last.$2.add(row);
     }
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),
       sliver: SliverMainAxisGroup(
         slivers: [
           for (final (index, (label, rows)) in groups.indexed) ...[
@@ -109,7 +111,7 @@ class _MemoryFeedState extends ConsumerState<MemoryFeed> {
           ],
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.only(top: _items.isEmpty ? 0 : 24),
+              padding: const EdgeInsets.only(top: 24),
               child: _footer(),
             ),
           ),
@@ -129,6 +131,7 @@ class _MemoryFeedState extends ConsumerState<MemoryFeed> {
     }
     if (_error case final error?) {
       return Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           InlineError(error),
           TextButton(onPressed: _load, child: const Text('Retry feed')),

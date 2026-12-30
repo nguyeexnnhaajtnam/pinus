@@ -8,14 +8,29 @@ final signedInProvider = Provider<bool>((ref) {
   return state is Authenticated || state is AuthenticationRefreshFailure;
 });
 
-final spaceProvider = FutureProvider.autoDispose<Space?>((ref) async {
+final pairingProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
+  ref,
+) async {
+  if (!ref.watch(signedInProvider)) return {};
+  return (await ref
+          .watch(authenticatedDioProvider)
+          .get<Map<String, dynamic>>('/pairing/current'))
+      .data!;
+}, retry: (_, _) => null);
+
+/// The name shown for the signed-in person.
+final displayNameProvider = FutureProvider.autoDispose<String?>((ref) async {
   if (!ref.watch(signedInProvider)) return null;
-  final dio = ref.watch(authenticatedDioProvider);
-  final response = await dio.get<Map<String, dynamic>>('/spaces/current');
-  final id = response.data?['id'] as String?;
-  if (id == null) return null;
-  final members = await dio.get<List<dynamic>>('/spaces/$id/members');
-  return Space(id, members.data!.length, response.data!['can_invite'] == true);
+  final profile = await ref
+      .watch(authenticatedDioProvider)
+      .get<Map<String, dynamic>>('/me');
+  return profile.data?['display_name'] as String?;
+}, retry: (_, _) => null);
+
+final spaceProvider = FutureProvider.autoDispose<Space?>((ref) async {
+  final pairing = await ref.watch(pairingProvider.future);
+  final id = pairing['space_id'] as String?;
+  return id == null ? null : Space(id, 2, false);
 }, retry: (_, _) => null);
 
 /// The outstanding invitation's ID and expiry, or null when there is none.

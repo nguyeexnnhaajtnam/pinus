@@ -15,8 +15,10 @@ from starlette.exceptions import HTTPException
 
 from app.core.database import get_session
 from app.core.settings import Settings
+from app.modules.auth.accounts import EmailRateLimited, InvalidCode
+from app.modules.auth.mail import Mailer
 from app.modules.auth.router import router as auth_router
-from app.modules.auth.service import Unauthorized
+from app.modules.auth.service import AccountConflict, Unauthorized
 from app.modules.auth.social import (
     IdentityVerifier,
     ProviderUnavailable,
@@ -29,6 +31,8 @@ from app.modules.invitations.service import InvitationRateLimited, InvitationUna
 from app.modules.media.router import router as media_router
 from app.modules.media.service import UploadLimit
 from app.modules.media.storage import InvalidMedia, Storage, StorageUnavailable
+from app.modules.pairing.router import router as pairing_router
+from app.modules.pairing.service import EntitlementRequired, PairingConflict
 from app.modules.spaces.router import router as space_router
 from app.modules.spaces.service import MembershipChangeUnavailable, SpaceUnavailable
 
@@ -81,14 +85,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if audiences
     }
+    app.state.mailer = Mailer(config) if config.smtp_host else None
     app.state.sign_in_limiter = SignInLimiter()
+    app.state.password_limiter = SignInLimiter(limit=10, window=300)
     app.state.sign_in_enabled = bool(
-        app.state.dev_credentials or app.state.identity_verifiers
+        app.state.dev_credentials or app.state.identity_verifiers or app.state.mailer
     )
     app.include_router(auth_router)
     app.include_router(space_router)
     app.include_router(content_router)
     app.include_router(media_router)
+    app.include_router(pairing_router)
+
+    @app.exception_handler(PairingConflict)
+    async def pairing_conflict(request: Request, exc: PairingConflict):
+        return error(
+            request,
+            409,
+            "pairing_conflict",
+            "Pairing state changed or action is unavailable",
+        )
+
+    @app.exception_handler(EntitlementRequired)
+    async def entitlement_required(request: Request, exc: EntitlementRequired):
+        return error(
+            request,
+            403,
+            "restoration_unavailable",
+            "Verified restoration is unavailable",
+        )
 
     @app.exception_handler(InvalidContent)
     async def invalid_content(request: Request, exc: InvalidContent):
@@ -126,6 +151,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "unauthorized",
             "Authentication required",
             {"WWW-Authenticate": "Bearer"},
+        )
+
+    @app.exception_handler(AccountConflict)
+    async def account_conflict(request: Request, exc: AccountConflict):
+        return error(
+            request,
+            409,
+            "account_conflict",
+            "This address already has an account with another sign-in method",
+        )
+
+    @app.exception_handler(InvalidCode)
+    async def invalid_code(request: Request, exc: InvalidCode):
+        return error(request, 400, "invalid_code", "The code is invalid or expired")
+
+    @app.exception_handler(EmailRateLimited)
+    async def email_limited(request: Request, exc: EmailRateLimited):
+        return error(
+            request,
+            429,
+            "email_rate_limited",
+            "Too many messages were requested",
+            {"Retry-After": "60"},
         )
 
     @app.exception_handler(ProviderUnavailable)

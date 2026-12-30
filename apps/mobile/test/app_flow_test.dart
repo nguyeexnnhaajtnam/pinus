@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pinus_mobile/app/shell_navigation.dart';
 import 'package:pinus_mobile/app/squircle.dart';
+import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/content/memory_tile.dart';
 
 import 'support/fake_pinus.dart';
@@ -126,25 +128,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('creating a Space opens it and leaving returns to onboarding', (
+  testWidgets('accepting a pairing shows success and opens the Space', (
     tester,
   ) async {
     _phone(tester);
-    final api = FakePinus(hasSpace: false);
+    final api = FakePinus(hasSpace: false)
+      ..pairingDelay = const Duration(milliseconds: 300);
     await tester.pumpWidget(pinusApp(api));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Create Space'));
+    expect(find.byType(ShellNavigation), findsNothing);
+    await tester.tap(find.text('I have a code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'code');
+    // The regular pairing check must not drop a half-typed code.
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('code'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('code'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(find.text('Your Space is ready'), findsOneWidget);
+    await tester.tap(find.text('Open Space'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('Shared Space'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Leave Space'));
+    await tester.tap(find.text('Request to unpair'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Leave'));
+    await tester.tap(find.text('Request'));
     await tester.pumpAndSettle();
-    expect(api.requests, contains('POST /spaces/s/leave'));
-    expect(find.text('Create Space'), findsOneWidget);
+    expect(api.requests, contains('POST /pairing/p/unpair'));
+    expect(
+      find.text('Waiting for your partner to approve unpairing.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('copying an invitation shows it as pending', (tester) async {
@@ -159,12 +182,29 @@ void main() {
         return null;
       },
     );
-    await tester.pumpWidget(pinusApp(FakePinus(members: 1)..canInvite = true));
+    final api = FakePinus(hasSpace: false)
+      ..pairingDelay = const Duration(milliseconds: 300);
+    await tester.pumpWidget(pinusApp(api));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy invitation'));
+    await tester.tap(find.text('Copy invite code'));
+    for (var frame = 0; frame < 5; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(copied, 'one-time-code');
+    expect(find.text('Waiting for your partner'), findsOneWidget);
+    copied = null;
+    expect(find.text('Copied'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.text('Copy again'));
     await tester.pumpAndSettle();
     expect(copied, 'one-time-code');
-    expect(find.text('Invitation pending'), findsOneWidget);
+
+    await tester.tap(find.text('I have a code'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your code'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for your partner'), findsOneWidget);
   });
 
   testWidgets('deleting a memory updates both views', (tester) async {
@@ -185,6 +225,24 @@ void main() {
     expect(find.text('No places yet'), findsOneWidget);
   });
 
+  testWidgets('empty Map and Space show their messages at one height', (
+    tester,
+  ) async {
+    _phone(tester);
+    // System bars, which the two views reserve in different ways.
+    tester.view.padding = const FakeViewPadding(top: 52, bottom: 24);
+    addTearDown(tester.view.resetPadding);
+    await tester.pumpWidget(pinusApp(FakePinus()));
+    await tester.pumpAndSettle();
+    final space = tester.getCenter(find.byType(StatusView));
+    final title = tester.getTopLeft(find.text('Shared Space'));
+    await tester.tap(find.text('Map'));
+    await tester.pumpAndSettle();
+    expect(find.text('No places yet'), findsOneWidget);
+    expect(tester.getCenter(find.byType(StatusView)), space);
+    expect(tester.getTopLeft(find.text('Places')), title);
+  });
+
   testWidgets('a failed Space load can be retried', (tester) async {
     _phone(tester);
     final api = FakePinus()..offline = true;
@@ -197,7 +255,9 @@ void main() {
     expect(find.text('Shared Space'), findsOneWidget);
   });
 
-  testWidgets('a failed refresh keeps loaded memories', (tester) async {
+  testWidgets('failed pairing verification hides loaded memories', (
+    tester,
+  ) async {
     _phone(tester);
     final api = FakePinus()..items.add(memory('a', body: 'Morning walk'));
     await tester.pumpWidget(pinusApp(api));
@@ -205,12 +265,9 @@ void main() {
     api.offline = true;
     await tester.fling(find.text('Morning walk'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
-    expect(find.text('Shared Space'), findsOneWidget);
-    expect(find.text('Morning walk'), findsOneWidget);
-    expect(
-      find.text('Could not complete the request. Try again.'),
-      findsOneWidget,
-    );
+    expect(find.text('Shared Space'), findsNothing);
+    expect(find.text('Morning walk'), findsNothing);
+    expect(find.text('Your Space could not be opened'), findsOneWidget);
   });
 
   testWidgets('signing out returns to sign-in', (tester) async {
@@ -222,5 +279,23 @@ void main() {
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Life, together.'), findsOneWidget);
+  });
+
+  testWidgets('resuming after remote unpair removes protected content', (
+    tester,
+  ) async {
+    _phone(tester);
+    final api = FakePinus()..items.add(memory('a', body: 'Private memory'));
+    await tester.pumpWidget(pinusApp(api));
+    await tester.pumpAndSettle();
+    expect(find.text('Private memory'), findsOneWidget);
+    expect(find.text('Your Space is ready'), findsNothing);
+    api.hasSpace = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Private memory'), findsNothing);
+    expect(find.byType(ShellNavigation), findsNothing);
+    expect(find.text('Pair with someone'), findsOneWidget);
   });
 }

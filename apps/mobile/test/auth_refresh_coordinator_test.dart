@@ -97,6 +97,28 @@ void main() {
     );
   });
 
+  test('a refresh cannot undo a sign-out or an account switch', () async {
+    const other = TokenPair(accessToken: 'b-access', refreshToken: 'b-refresh');
+    for (final next in [null, other]) {
+      for (final succeeds in [true, false]) {
+        final (container, storage, controller) =
+            await authenticatedController();
+        addTearDown(container.dispose);
+        final api = FakeAuthApi();
+        final refresh = AuthRefreshCoordinator(controller, api).refresh();
+        next == null
+            ? await controller.clear()
+            : await controller.authenticate(next);
+        succeeds
+            ? api.completer.complete(newPair)
+            : api.completer.completeError(const PermanentRefreshException());
+        await expectLater(refresh, throwsA(isA<PermanentRefreshException>()));
+        expect(storage.value, same(next));
+        expect(controller.tokens, same(next));
+      }
+    }
+  });
+
   test('transient failure preserves stored credentials', () async {
     final (container, storage, controller) = await authenticatedController();
     addTearDown(container.dispose);

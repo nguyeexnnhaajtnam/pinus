@@ -1,6 +1,54 @@
 # Pinus progress
 
+## Production authentication foundation
+
+People can register with an email address and password, confirm it with a code, sign in, and reset
+the password. Google tokens are single use and accounts with the same address are never merged.
+The approved welcome screen replaces the earlier sign-in screen. Revision `0006` follows pairing.
+[Authentication](AUTHENTICATION.md) has the design, limits, and setup.
+
+- The backend run passed 82 tests with PostgreSQL 18 and SeaweedFS and skipped 8. The skipped tests
+  cover standalone Spaces, which Phase 3.1 retired. Ruff and `alembic check` passed.
+- Revision `0006` was applied to an empty database and to a copy with Phase 3 data, downgraded, and
+  applied again. User IDs, memories, and memberships were unchanged.
+- `dart analyze` reported no issues and 93 Flutter tests passed.
+- On an Android emulator with the live API and a local mail server: registration, a restart before
+  confirming, a wrong and a correct code, pairing, session restoration, sign-out, password reset,
+  rejection of the old password and old session, and sign-in to Home as a paired person.
+  [Captures](design/cherry-milk/android-emulator) start with `auth-`.
+- Registration was later split into email, password, and name steps and walked through again with
+  a new account.
+- A release build with `PINUS_DEV_SIGN_IN=true` contains no development sign-in text or endpoint.
+
+Real Google sign-in, email delivery through a provider, iOS, and a release signing key remain
+unverified or missing. The full list is under
+[Before production](AUTHENTICATION.md#before-production).
+
+## Phase 3.1 — Pairing
+
+Implemented Space-independent invitations, automatic two-member Space activation, mutual
+unpairing, and a consent gate for creating a fresh Space after re-pairing. Added revision
+`0005` above provider identities `0004`. A seeded rehearsal preserved a legacy single
+member's memory while archiving its Space and linked the legacy two-member Space to an
+active pairing. Upgrade, downgrade to `0004`, re-upgrade, and schema drift checks passed
+on disposable PostgreSQL. [Domain and ERD](PAIRING_DOMAIN.md)
+
+- Ruff lint and formatting checks passed. The current backend run passed 45 tests using
+  disposable PostgreSQL and SeaweedFS, including the pairing and paired-content regressions.
+  A targeted follow-up passed four pairing and session tests. Four original Phase 1B
+  service scenarios passed separately at revision `0004`. Obsolete Phase 2 standalone
+  Space HTTP scenarios were excluded from the Pair-first test run.
+- `flutter analyze --no-pub` found no issues. The full Flutter run passed 80 tests, including
+  accessibility, session restoration, pairing success, remote unpair on resume, and the
+  two visual capture tests. [Cherry Milk screenshots](visual-review/README.md)
+
+Paid restoration remains disabled pending verified entitlement. The Map shell and Flutter
+floating navigation are available for Phase 4 handoff. Native Liquid Glass, device validation,
+and safety or account recovery without partner approval remain open.
+
 ## Sign-in screen redesign
+
+Superseded by the welcome screen above, and its screenshots were removed.
 
 Sign-in now shows the Pinus wordmark, a three-tile composition in the Space squircle, "Life,
 together.", and Google and Apple actions near the bottom. Providers without configuration are
@@ -14,8 +62,7 @@ its endpoint path.
 - `dart analyze` reported no issues and 77 Flutter tests passed.
 - On an Android emulator with the live API, a rejected credential, development sign-in, session
   restoration after a restart, refresh of an expired access token, and sign-out worked.
-- `01-sign-in-providers-configured.png` in each theme folder shows the enabled buttons with test
-  state. No Google or Apple account has signed in. The OAuth client IDs, provider consoles, and
+- No Google or Apple account has signed in. The OAuth client IDs, provider consoles, and
   mobile callbacks remain unverified.
 
 ## Space thumbnail grid

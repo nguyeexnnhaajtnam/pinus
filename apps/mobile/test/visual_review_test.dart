@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
@@ -15,7 +16,7 @@ import 'support/fake_pinus.dart';
 /// flutter test test/visual_review_test.dart
 ///   --dart-define=PINUS_REVIEW_PHOTOS=DIR --dart-define=PINUS_REVIEW_OUT=DIR
 ///
-/// The photo directory must contain lake.jpg, hills.jpg, and coast.jpg.
+/// The optional photo directory must contain lake.jpg, hills.jpg, and coast.jpg.
 const _photos = String.fromEnvironment('PINUS_REVIEW_PHOTOS');
 const _out = String.fromEnvironment('PINUS_REVIEW_OUT');
 
@@ -31,6 +32,16 @@ Future<void> _loadFonts() async {
     roboto.addFont(read('roboto-$weight.ttf'));
   }
   await roboto.load();
+  for (final (family, files) in [
+    ('PinusBrand', ['Bold']),
+    ('PinusText', ['Regular', 'SemiBold', 'Italic']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final file in files) {
+      loader.addFont(rootBundle.load('assets/fonts/$family-$file.ttf'));
+    }
+    await loader.load();
+  }
   await (FontLoader(
     'MaterialIcons',
   )..addFont(read('materialicons-regular.otf'))).load();
@@ -47,6 +58,28 @@ FakePinus _filled(String imageRoot) {
     'width': 960,
     'height': 720,
   };
+  if (_photos.isEmpty) {
+    return FakePinus()
+      ..items.addAll([
+        memory(
+          'lake',
+          body: 'At the lake before sunrise.',
+          place: 'Tuyen Lam Lake, Da Lat',
+          createdAt: daysAgo(0),
+        ),
+        memory(
+          'rain',
+          body: 'Come back here when the rain stops.',
+          createdAt: daysAgo(0),
+        ),
+        memory('coast', place: 'Ke Ga Beach', createdAt: daysAgo(0)),
+        memory(
+          'film',
+          body: 'Bring the film camera next time.',
+          createdAt: daysAgo(2),
+        ),
+      ]);
+  }
   return FakePinus()
     ..imageRoot = imageRoot
     ..items.addAll([
@@ -107,6 +140,7 @@ void main() {
         bool developmentSignIn = false,
         SocialLoginState? social,
       }) async {
+        FlutterSecureStorage.setMockInitialValues({});
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
           RepaintBoundary(
@@ -152,29 +186,51 @@ void main() {
       }
 
       try {
-        await open(FakePinus(), signedIn: false);
-        await capture('01-sign-in');
-
-        // The appearance once both providers are configured.
-        await open(
-          FakePinus(),
-          signedIn: false,
-          social: const SocialLoginState(
-            checked: true,
-            googleAvailable: true,
-            appleAvailable: true,
-          ),
+        const configured = SocialLoginState(
+          checked: true,
+          googleAvailable: true,
         );
-        await capture('01-sign-in-providers-configured');
+        await open(FakePinus(), signedIn: false, social: configured);
+        await capture('01-welcome');
 
-        await open(FakePinus(), signedIn: false, developmentSignIn: true);
-        await tap(find.text('Dev sign-in'));
-        await capture('01-sign-in-development-sheet');
+        await open(FakePinus(), signedIn: false, social: configured);
+        await tap(find.text('Create an account'));
+        await capture('01-register-email');
+        Future<void> next(List<String> answers) async {
+          for (final (index, answer) in answers.indexed) {
+            await tester.enterText(find.byType(TextField).at(index), answer);
+          }
+          await tester.pump();
+          await tap(find.text('Continue'));
+        }
+
+        await next(['an@example.com']);
+        await capture('01-register-password');
+        await next([FakePinus.password]);
+        await capture('01-register-name');
+        await next(['An', 'Le']);
+        await capture('01-verify-email');
+
+        await open(FakePinus(), signedIn: false, social: configured);
+        await tap(find.textContaining('Already have', findRichText: true));
+        await tester.enterText(find.byType(TextField).at(0), 'an@example.com');
+        await tester.enterText(find.byType(TextField).at(1), 'wrong password');
+        await tester.pump();
+        await tap(find.widgetWithText(FilledButton, 'Sign in'));
+        await capture('01-sign-in-error');
+        await tap(find.text('Forgot password?'));
+        await capture('01-forgot-password');
+        await tester.enterText(find.byType(TextField), 'an@example.com');
+        await tester.pump();
+        await tap(find.text('Send code'));
+        await capture('01-reset-password');
 
         await open(FakePinus(hasSpace: false));
         await capture('02-onboarding');
+        await tap(find.text('I have a code'));
+        await capture('02-invite-code');
 
-        final invited = FakePinus(members: 1)
+        final invited = FakePinus(hasSpace: false)
           ..canInvite = true
           ..invitation = {'id': 'i', 'expires_at': '2026-12-29T14:30:00'};
         await open(invited);
@@ -212,6 +268,6 @@ void main() {
         debugNetworkImageHttpClientProvider = null;
         await tester.runAsync(() => server.close(force: true));
       }
-    }, skip: _photos.isEmpty || _out.isEmpty);
+    }, skip: _out.isEmpty);
   }
 }

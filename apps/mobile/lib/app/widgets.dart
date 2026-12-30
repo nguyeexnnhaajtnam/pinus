@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pinus_mobile/app/cherry_milk.dart';
 
 class InlineError extends StatelessWidget {
   const InlineError(this.message, {super.key});
@@ -73,6 +74,45 @@ class StatusView extends StatelessWidget {
   }
 }
 
+/// The title at the top of Map and Space.
+class ViewTitle extends StatelessWidget {
+  const ViewTitle(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+        fontFamily: CherryMilk.brandFont,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
+/// Centers a status between the title and the navigation. Map and Space share
+/// it so that switching tabs does not move the message.
+class SliverStatus extends StatelessWidget {
+  const SliverStatus({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SliverFillRemaining(
+    hasScrollBody: false,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        MediaQuery.paddingOf(context).bottom + 16,
+      ),
+      child: Center(child: child),
+    ),
+  );
+}
+
 class MemberAvatars extends StatelessWidget {
   const MemberAvatars(this.count, {super.key});
   final int count;
@@ -87,7 +127,9 @@ class MemberAvatars extends StatelessWidget {
         shape: BoxShape.circle,
         color: active ? colors.surfaceContainerHighest : colors.surface,
         border: Border.all(
-          color: active ? colors.surfaceContainer : colors.outline,
+          color: active
+              ? Theme.of(context).scaffoldBackgroundColor
+              : colors.outline,
           width: active ? 2 : 1,
         ),
       ),

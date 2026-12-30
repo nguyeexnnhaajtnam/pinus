@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     dev_credentials: dict[UUID, SecretStr] = Field(default_factory=dict)
     google_audiences: set[str] = Field(default_factory=set)
     apple_audiences: set[str] = Field(default_factory=set)
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_security: Literal["starttls", "tls", "plain"] = "starttls"
+    smtp_sender: str | None = None
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
     media_bucket: str | None = None
     media_endpoint: AnyHttpUrl | None = None
     media_region: str = "us-east-1"
@@ -50,6 +56,19 @@ class Settings(BaseSettings):
             raise ValueError("Sign-in audiences must not be blank")
         if bool(self.media_access_key) != bool(self.media_secret_key):
             raise ValueError("Configure both storage credential fields or neither")
+        if bool(self.smtp_host) != bool(self.smtp_sender):
+            raise ValueError("Configure both SMTP host and sender")
+        if bool(self.smtp_username) != bool(self.smtp_password):
+            raise ValueError("Configure both SMTP username and password")
+        if (
+            self.smtp_host
+            and self.smtp_security == "plain"
+            and (
+                self.environment == "production"
+                or self.smtp_host not in {"localhost", "127.0.0.1", "::1"}
+            )
+        ):
+            raise ValueError("Plain SMTP is limited to local development")
         if (
             self.environment == "production"
             and self.media_endpoint

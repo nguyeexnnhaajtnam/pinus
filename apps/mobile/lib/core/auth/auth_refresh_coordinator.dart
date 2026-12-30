@@ -21,13 +21,21 @@ class AuthRefreshCoordinator {
     if (current == null) throw const PermanentRefreshException();
     try {
       final pair = await _api.refresh(current.refreshToken);
+      // Signing out or switching accounts meanwhile must not be undone.
+      if (_controller.tokens?.refreshToken != current.refreshToken) {
+        throw const PermanentRefreshException();
+      }
       await _controller.authenticate(pair);
       return pair;
     } on PermanentRefreshException {
-      await _controller.clear();
+      if (_controller.tokens?.refreshToken == current.refreshToken) {
+        await _controller.clear();
+      }
       rethrow;
     } on DioException {
-      _controller.retryableRefreshFailure();
+      if (_controller.tokens?.refreshToken == current.refreshToken) {
+        _controller.retryableRefreshFailure();
+      }
       rethrow;
     }
   }

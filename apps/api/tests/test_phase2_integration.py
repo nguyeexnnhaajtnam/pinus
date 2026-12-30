@@ -15,6 +15,9 @@ from app.modules.invitations.models import Invitation
 
 URL = os.getenv("PINUS_TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="requires disposable PostgreSQL")
+retired = pytest.mark.skip(
+    reason="Standalone Spaces were retired by Phase 3.1. See test_pairing_integration"
+)
 
 
 def actors(fixture, count):
@@ -72,7 +75,11 @@ def test_authentication_rotation_expiration_and_revocation(running_api):
         api.post("/auth/dev/sign-in", json={"credential": "x" * 32}).status_code == 401
     )
     assert (
-        api.post("/spaces", headers=headers, json={"user_id": str(uuid4())}).status_code
+        api.post(
+            "/pairing/invitations/accept",
+            headers=headers,
+            json={"token": "x", "user_id": str(uuid4())},
+        ).status_code
         == 422
     )
     assert api.get("/me", headers=headers).json()["id"] == str(user)
@@ -126,6 +133,7 @@ def test_expired_session_blocks_access_and_refresh(running_api):
     )
 
 
+@retired
 def test_end_to_end_space_workflow(running_api):
     api, _ = running_api
     (creator, a, _), (_, b, _), (_, c, _) = actors(running_api, 3)
@@ -180,6 +188,7 @@ def test_end_to_end_space_workflow(running_api):
     assert database(preserved) == ("Preserved memory", None)
 
 
+@retired
 def test_expired_and_revoked_invitations(running_api):
     api, _ = running_api
     (_, a, _), (_, b, _) = actors(running_api, 2)
@@ -221,6 +230,7 @@ def test_expired_and_revoked_invitations(running_api):
     assert api.post(f"/spaces/{space}/invitations", headers=a).status_code == 429
 
 
+@retired
 def test_concurrent_acceptance(running_api):
     api, _ = running_api
     (_, a, _), (_, b, _), (_, c, _), (_, d, _), (_, e, _) = actors(running_api, 5)
@@ -241,6 +251,7 @@ def test_concurrent_acceptance(running_api):
         assert sorted(job.result().status_code for job in futures) == [200, 409]
 
 
+@retired
 def test_reject_and_concurrent_deletion_approval(running_api):
     api, _ = running_api
     (_, a, _), (_, b, _) = actors(running_api, 2)

@@ -2,14 +2,17 @@
 
 import asyncio
 from collections import OrderedDict, deque
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from hmac import compare_digest
 from time import monotonic
 
 import jwt
 
-from app.modules.auth.service import Unauthorized
+from app.modules.auth.accounts import normalize_email
+from app.modules.auth.service import Claims, Unauthorized, token_hash
 
+LEEWAY = timedelta(seconds=30)
 PROVIDERS = {
     "google": (
         "https://www.googleapis.com/oauth2/v3/certs",
@@ -37,8 +40,8 @@ class IdentityVerifier:
         self.audiences = sorted(audiences)
         self.keys = keys or jwt.PyJWKClient(url, lifespan=600, timeout=5)
 
-    async def subject(self, token: str, raw_nonce: str | None = None) -> str:
-        """Returns the provider's user ID, or raises if the token is not trusted."""
+    async def identify(self, token: str, raw_nonce: str | None = None) -> Claims:
+        """Returns the verified identity, or raises if the token is not trusted."""
         # Key lookup can block on the network.
         claims = await asyncio.to_thread(self._claims, token)
         if self.provider == "apple":
@@ -53,7 +56,27 @@ class IdentityVerifier:
         subject = claims["sub"].strip()
         if not subject or len(subject) > 255:
             raise Unauthorized
-        return subject
+        return Claims(
+            subject=subject,
+            # The signature's encoding can vary, so only the signed part counts.
+            digest=token_hash(token.rpartition(".")[0]),
+            expires_at=datetime.fromtimestamp(claims["exp"], UTC) + LEEWAY,
+            email=self._email(claims),
+            name=self._name(claims),
+        )
+
+    def _email(self, claims: dict) -> str | None:
+        value = claims.get("email")
+        if self.provider != "google" or claims.get("email_verified") is not True:
+            return None
+        try:
+            return normalize_email(value) if isinstance(value, str) else None
+        except ValueError:
+            return None
+
+    def _name(self, claims: dict) -> str | None:
+        value = claims.get("name")
+        return value.strip()[:80] or None if isinstance(value, str) else None
 
     def _claims(self, token: str) -> dict:
         try:
@@ -71,7 +94,7 @@ class IdentityVerifier:
                 algorithms=["RS256"],
                 audience=self.audiences,
                 issuer=self.issuers,
-                leeway=30,
+                leeway=LEEWAY,
                 options={"require": ["sub", "iat", "exp", "iss", "aud"]},
             )
         except jwt.PyJWTError as exc:

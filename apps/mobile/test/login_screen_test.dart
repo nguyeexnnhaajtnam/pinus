@@ -7,7 +7,7 @@ import 'package:pinus_mobile/core/auth/secure_token_storage.dart';
 import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
 import 'package:pinus_mobile/features/auth/data/social_auth_api.dart';
 import 'package:pinus_mobile/features/auth/domain/social_login.dart';
-import 'package:pinus_mobile/features/auth/sign_in_screen.dart';
+import 'package:pinus_mobile/features/auth/welcome_screen.dart';
 
 import 'support/fake_pinus.dart';
 
@@ -26,12 +26,10 @@ void main() {
         InMemorySecureTokenStorage(),
       ),
     ],
-    child: const MaterialApp(home: SignInScreen()),
+    child: const MaterialApp(home: WelcomeScreen()),
   );
 
-  testWidgets('one unavailable provider does not hide the other', (
-    tester,
-  ) async {
+  testWidgets('Google is offered and Apple is not', (tester) async {
     await tester.pumpWidget(
       screen(const SocialLoginState(checked: true, googleAvailable: true)),
     );
@@ -54,8 +52,8 @@ void main() {
       ),
     );
 
-    final google = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, 'Continue with Google'),
+    final google = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Continue with Google'),
     );
     expect(google.onPressed, isNull);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);

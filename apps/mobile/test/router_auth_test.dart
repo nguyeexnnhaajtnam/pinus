@@ -47,7 +47,7 @@ void main() {
     await tester.pumpWidget(app(storage));
     await tester.pumpAndSettle();
 
-    expect(find.text('Create Space'), findsOneWidget);
+    expect(find.text('Pair with someone'), findsOneWidget);
     expect(find.text('Continue with Google'), findsNothing);
   });
 }

@@ -21,8 +21,8 @@ from app.modules.spaces.service import (
 )
 
 DATABASE_URL = os.getenv("PINUS_TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(
-    not DATABASE_URL, reason="requires disposable PostgreSQL"
+pytestmark = pytest.mark.skip(
+    reason="Single-member Spaces were retired by Phase 3.1. See test_pairing_integration"
 )
 
 

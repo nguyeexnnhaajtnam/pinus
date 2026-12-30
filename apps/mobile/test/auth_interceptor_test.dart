@@ -15,6 +15,7 @@ class RecordingAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
   int protectedCalls = 0;
   bool alwaysUnauthorized = false;
+  final slow = Completer<void>();
 
   @override
   Future<ResponseBody> fetch(
@@ -27,6 +28,7 @@ class RecordingAdapter implements HttpClientAdapter {
     );
     if (options.path == '/health') return ResponseBody.fromString('{}', 200);
     protectedCalls += 1;
+    if (options.path == '/slow') await slow.future;
     if (alwaysUnauthorized ||
         options.headers['Authorization'] == 'Bearer old-access') {
       return ResponseBody.fromString('{}', 401);
@@ -97,6 +99,16 @@ void main() {
     final (container, dio, _, api) = await setup();
     addTearDown(container.dispose);
     await Future.wait([dio.get<void>('/one'), dio.get<void>('/two')]);
+    expect(api.calls, 1);
+  });
+
+  test('a late rejection reuses the renewed session', () async {
+    final (container, dio, adapter, api) = await setup();
+    addTearDown(container.dispose);
+    final late = dio.get<void>('/slow');
+    await dio.get<void>('/one');
+    adapter.slow.complete();
+    expect((await late).statusCode, 200);
     expect(api.calls, 1);
   });
 

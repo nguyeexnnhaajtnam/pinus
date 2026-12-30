@@ -1,11 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pinus_mobile/app/cherry_milk.dart';
+import 'package:pinus_mobile/app/pinus_logo.dart';
 import 'package:pinus_mobile/app/request_runner.dart';
+import 'package:pinus_mobile/app/shell_navigation.dart';
 import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/core/auth/auth_controller.dart';
 import 'package:pinus_mobile/core/auth/auth_state.dart';
-import 'package:pinus_mobile/features/auth/sign_in_screen.dart';
+import 'package:pinus_mobile/features/auth/application/code_request_controller.dart';
+import 'package:pinus_mobile/features/auth/auth_form.dart';
+import 'package:pinus_mobile/features/auth/welcome_screen.dart';
 import 'package:pinus_mobile/features/content/composer.dart';
 import 'package:pinus_mobile/features/map/map_view.dart';
 import 'package:pinus_mobile/features/space/onboarding_screen.dart';
@@ -13,22 +20,70 @@ import 'package:pinus_mobile/features/space/space_state.dart';
 import 'package:pinus_mobile/features/space/space_view.dart';
 
 /// Routes between sign-in, onboarding, and the two primary views.
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
+  late final Timer _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        _refresh();
+      }
+    });
+  }
+
+  void _refresh() {
+    if (ref.read(signedInProvider)) ref.invalidate(pairingProvider);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  @override
+  void dispose() {
+    _poll.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(spaceProvider, (previous, next) {
+      if (previous?.value != null &&
+          (next.hasError || next.asData != null && next.value == null)) {
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        context.go('/');
+      }
+    });
     final initializing = ref.watch(
       authenticationControllerProvider.select(
         (state) => state is AuthenticationInitializing,
       ),
     );
-    if (initializing) return const _Loading();
-    if (!ref.watch(signedInProvider)) return const SignInScreen();
+    if (initializing || ref.watch(codeRequestProvider).isLoading) {
+      return const _Loading();
+    }
+    if (!ref.watch(signedInProvider)) return const WelcomeScreen();
     final state = ref.watch(spaceProvider);
+    // The regular check keeps the page, and what was typed on it, while it runs.
+    // After signing in there is nothing to keep yet.
+    final known = ref.watch(pairingProvider).value?.isNotEmpty ?? false;
     return state.when(
-      // A failed refresh keeps the Space that is already open.
-      skipError: state.value != null,
+      skipLoadingOnReload: known,
       loading: () => const _Loading(),
       error: (error, _) => Scaffold(
         body: Center(
@@ -36,7 +91,7 @@ class HomeScreen extends ConsumerWidget {
             icon: Icons.cloud_off_outlined,
             title: 'Your Space could not be opened',
             message: describeRequestError(error),
-            onRetry: () => ref.invalidate(spaceProvider),
+            onRetry: _refresh,
           ),
         ),
       ),
@@ -70,56 +125,39 @@ class _ShellState extends State<_Shell> {
   int _index = 1;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        'Pinus',
-        style: TextStyle(
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.5,
+  Widget build(BuildContext context) => Theme(
+    data: CherryMilk.authentication(Theme.of(context)),
+    child: Builder(
+      builder: (themed) => Scaffold(
+        extendBody: true,
+        appBar: AppBar(
+          toolbarHeight: 64,
+          title: const PinusWordmark(width: 84),
+          actions: [
+            MemberAvatars(widget.space.memberCount),
+            const SizedBox(width: 12),
+            IconButton(
+              tooltip: 'Settings',
+              style: roundButtonStyle(themed),
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.go('/settings'),
+            ),
+            const SizedBox(width: 16),
+          ],
         ),
-      ),
-      actions: [
-        MemberAvatars(widget.space.memberCount),
-        IconButton(
-          tooltip: 'Settings',
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: () => context.go('/settings'),
+        // Both views stay mounted so switching keeps their position.
+        body: IndexedStack(
+          index: _index,
+          children: [
+            SafeArea(top: false, child: MapView(widget.space.id)),
+            SpaceView(widget.space),
+          ],
         ),
-        const SizedBox(width: 4),
-      ],
-    ),
-    // Both views stay mounted so switching keeps their position.
-    body: IndexedStack(
-      index: _index,
-      children: [MapView(widget.space.id), SpaceView(widget.space)],
-    ),
-    floatingActionButton: FloatingActionButton(
-      tooltip: 'New memory',
-      onPressed: () => showComposer(context, widget.space.id),
-      child: const Icon(Icons.add),
-    ),
-    bottomNavigationBar: DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
-      ),
-      child: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() => _index = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: 'Map',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.photo_library_outlined),
-            selectedIcon: Icon(Icons.photo_library),
-            label: 'Space',
-          ),
-        ],
+        bottomNavigationBar: ShellNavigation(
+          index: _index,
+          onSelected: (index) => setState(() => _index = index),
+          onCreate: () => showComposer(context, widget.space.id),
+        ),
       ),
     ),
   );

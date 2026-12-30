@@ -40,11 +40,11 @@ class _MapViewState extends ConsumerState<MapView> {
         .watch(provider)
         .when(
           skipLoadingOnReload: true,
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Loading places'),
+          loading: () => _status(
+            const CircularProgressIndicator(semanticsLabel: 'Loading places'),
           ),
-          error: (error, _) => Center(
-            child: StatusView(
+          error: (error, _) => _status(
+            StatusView(
               icon: Icons.cloud_off_outlined,
               title: 'Places could not be loaded',
               message: contentError(error),
@@ -52,8 +52,8 @@ class _MapViewState extends ConsumerState<MapView> {
             ),
           ),
           data: (markers) => markers.isEmpty
-              ? const Center(
-                  child: StatusView(
+              ? _status(
+                  const StatusView(
                     icon: Icons.place_outlined,
                     title: 'No places yet',
                     message: 'Memories with a location will appear here.',
@@ -63,6 +63,13 @@ class _MapViewState extends ConsumerState<MapView> {
         );
   }
 
+  Widget _status(Widget child) => CustomScrollView(
+    slivers: [
+      const SliverToBoxAdapter(child: ViewTitle('Places')),
+      SliverStatus(child: child),
+    ],
+  );
+
   Widget _places(List<Map<String, dynamic>> markers) {
     final theme = Theme.of(context);
     final selected = markers.where((row) => row['id'] == _selected).firstOrNull;
@@ -70,7 +77,7 @@ class _MapViewState extends ConsumerState<MapView> {
       children: [
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+            padding: const EdgeInsets.only(bottom: 16),
             itemCount: markers.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {
@@ -79,13 +86,15 @@ class _MapViewState extends ConsumerState<MapView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Places', style: theme.textTheme.headlineSmall),
-                      const SizedBox(height: 4),
-                      Text(
-                        'The map is not available in this build. '
-                        'Your saved places are listed here.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      const ViewTitle('Places'),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'The map is not available in this build. '
+                          'Your saved places are listed here.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
@@ -105,7 +114,7 @@ class _MapViewState extends ConsumerState<MapView> {
     final colors = Theme.of(context).colorScheme;
     final selected = row['id'] == _selected;
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         selected: selected,

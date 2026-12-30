@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pinus_mobile/core/auth/auth_failure.dart';
 
 String describeRequestError(Object error) => switch (error) {
+  AuthFailure(:final message) => message,
   DioException(response: final response) => switch (response?.statusCode) {
     401 => 'Credentials or session expired.',
     404 => 'The invitation or Space is no longer available.',
@@ -19,6 +21,7 @@ mixin RequestRunner<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   String? error;
 
   Future<void> run(Future<void> Function() action) async {
+    if (busy) return;
     setState(() {
       busy = true;
       error = null;

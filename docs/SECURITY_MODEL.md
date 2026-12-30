@@ -1,12 +1,27 @@
-# Phase 2 security model
+# Pinus security model
+
+## Email accounts
+
+Passwords are hashed with Argon2id at 64 MiB, four at a time. Codes and request secrets are stored as
+digests, and a code's digest includes the secret that only the requesting device holds. Replies to
+registration, recovery, and sign-in do not reveal whether an address has an account, and unknown
+accounts go through the same hashing. A password reset revokes every session. Matching addresses
+never merge accounts. Rules, limits, and open risks are in [Authentication](AUTHENTICATION.md).
+
+Phase 3.1 authorizes pairing actions from the current user, uses opaque hashed invitation
+tokens, and requires the other current member to approve a specific unpair request. Unpairing
+closes both memberships in the Space transaction. Media URLs issued earlier may remain usable
+for two minutes. The Flutter client checks the pairing on resume and while foregrounded and
+clears media cache upon observing revocation. See the [Pairing security and recovery rules](PAIRING_DOMAIN.md).
 
 ## Google and Apple sign-in
 
 FastAPI verifies identity tokens itself. It accepts RS256 signatures from the provider's published
 keys and requires the expected issuer, a configured audience, subject, issue time, and expiry.
 Apple tokens must also carry the SHA-256 hash of the raw nonce sent with the request. Requests
-that include any other identity field are rejected. Only the provider name and subject are stored.
-Identity tokens and email addresses are neither stored nor logged.
+that include any other identity field are rejected. The provider name and subject
+identify the account. A Google address is stored only when Google reports it as verified. Identity
+tokens are stored only as digests until they expire, and neither they nor addresses are logged.
 
 `PINUS_GOOGLE_AUDIENCES` and `PINUS_APPLE_AUDIENCES` are JSON lists. A provider without audiences
 returns 404, and protected routes fail closed when no sign-in method is configured. Attempts are
@@ -29,7 +44,8 @@ isolated development workflow.
 FastAPI manages one session lifecycle for this workflow. Opaque random access and refresh
 tokens are stored only as hashes. Access expires after 15 minutes and the session after seven
 days. Rotation locks the session row, replaces both hashes, and leaves the absolute session
-expiration unchanged. A consumed refresh token receives 401. Sign-out revokes the current
+expiration unchanged. A consumed refresh token receives 401, and reusing it after 10 seconds
+revokes the session. Sign-out revokes the current
 session. Subsequent access resolution checks the database, so revoked and rotated tokens fail.
 Requests that have already passed authentication may finish.
 

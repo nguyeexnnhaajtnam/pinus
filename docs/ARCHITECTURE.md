@@ -1,5 +1,12 @@
 # Pinus architecture
 
+Sign-in, sessions, and routing between welcome, pairing, and Home are described in
+[Authentication](AUTHENTICATION.md). Authentication never creates a pairing or a Space.
+
+Phase 3.1 introduces Pairing as the lifecycle owner for a shared Space. Auth establishes
+internal UUIDs, Pairing binds two users and activates their Space, and Content/Media continue
+to scope access through Space memberships. See the [Pairing state and request diagrams](PAIRING_DOMAIN.md).
+
 `D:\pinus` is the authoritative product checkout. Phase 0.1 proposals were previously written in
 `D:\pinny\docs`. This document supersedes those proposals for Pinus. The 53 passing Python tests
 reported then belonged to Pinny's AI-chat service.

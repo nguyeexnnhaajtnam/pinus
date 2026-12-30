@@ -41,6 +41,7 @@ def token(provider="google", key=KEY, algorithm="RS256", drop=(), **changes):
         "iss": ISSUERS[provider],
         "aud": f"pinus-{provider}",
         "sub": "subject",
+        "jti": uuid4().hex,
         "iat": now,
         "exp": now + timedelta(minutes=5),
     }
@@ -57,9 +58,7 @@ def application(database="postgresql+asyncpg://test:test@127.0.0.1:1/pinus_test"
     app = create_app(
         Settings(
             _env_file=None,
-            environment="production",
-            database_url=database,
-            **(options | kw),
+            **({"environment": "production", "database_url": database} | options | kw),
         )
     )
     for provider in app.state.identity_verifiers:
@@ -72,8 +71,8 @@ def application(database="postgresql+asyncpg://test:test@127.0.0.1:1/pinus_test"
 
 @pytest.fixture
 def client(monkeypatch):
-    async def signed_in(db, provider, subject):
-        return {"accessToken": provider, "refreshToken": subject}
+    async def signed_in(db, provider, claims):
+        return {"accessToken": provider, "refreshToken": claims.subject}
 
     monkeypatch.setattr(auth_router, "provider_sign_in", signed_in)
     with TestClient(application()) as test_client:

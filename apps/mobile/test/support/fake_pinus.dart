@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -18,12 +19,26 @@ import 'package:pinus_mobile/features/auth/development_sign_in.dart';
 class FakePinus implements HttpClientAdapter {
   FakePinus({this.hasSpace = true, this.members = 2});
 
+  static const code = 'ABCD2345';
+  static const password = 'correct horse battery';
   static const devCredential = 'dev-credential';
 
   bool hasSpace;
   int members;
   bool canInvite = false;
   bool offline = false;
+
+  /// Answers every sign-in request with this status and error code.
+  (int, String)? authFailure;
+
+  /// Holds sign-in replies until completed.
+  Completer<void>? hold;
+  int resendAfter = 0;
+  final sent = <Map<String, dynamic>>[];
+
+  /// How long the pairing check takes. Zero answers before the next frame.
+  Duration pairingDelay = Duration.zero;
+  bool unpairRequested = false;
   Map<String, dynamic>? invitation;
   String imageRoot = 'http://127.0.0.1:1';
   final items = <Map<String, dynamic>>[];
@@ -38,7 +53,71 @@ class FakePinus implements HttpClientAdapter {
     final path = options.path;
     requests.add('${options.method} $path');
     if (offline) return _json({}, 503);
+    if (path == '/me') return _json({'display_name': 'An Le'}, 200);
+    if (path == '/pairing/current') {
+      if (pairingDelay > Duration.zero) {
+        await Future<void>.delayed(pairingDelay);
+      }
+      return _json(
+        hasSpace
+            ? {
+                'state': unpairRequested ? 'UNPAIR_PENDING' : 'ACTIVE',
+                'space_id': 's',
+                'id': 'p',
+                'unpair_id': unpairRequested ? 'u' : null,
+                'requested_by_me': true,
+              }
+            : {
+                'state': invitation == null ? 'UNPAIRED' : 'INVITATION_PENDING',
+                'invitation_id': invitation?['id'],
+                'invitation_expires_at': invitation?['expires_at'],
+              },
+        200,
+      );
+    }
+    if (path == '/pairing/invitations/accept') {
+      hasSpace = true;
+      return _json({'state': 'ACTIVE', 'space_id': 's', 'id': 'p'}, 200);
+    }
+    if (path == '/pairing/p/unpair') unpairRequested = true;
+    if (options.method == 'DELETE' &&
+        path.startsWith('/pairing/invitations/')) {
+      invitation = null;
+      return _json(null, 204);
+    }
     final last = path.split('/').last;
+    if (path.startsWith('/auth/') && hold != null) await hold!.future;
+    if (authFailure case (final status, final code)?) {
+      if (path.startsWith('/auth/')) {
+        return _json({
+          'error': {'code': code},
+        }, status);
+      }
+    }
+    final body = options.data;
+    switch (path) {
+      case '/auth/register' || '/auth/password/forgot' || '/auth/email/resend':
+        sent.add(body as Map<String, dynamic>);
+        return _json({
+          'requestToken': 'request',
+          'codeExpiresIn': 1800,
+          'resendAfter': resendAfter,
+        }, 202);
+      case '/auth/email/verify' || '/auth/password/reset':
+        sent.add(body as Map<String, dynamic>);
+        if (body['code'] != code) {
+          return _json({
+            'error': {'code': 'invalid_code'},
+          }, 400);
+        }
+        return path.endsWith('verify') ? _session() : _json(null, 204);
+      case '/auth/login':
+        return (body as Map)['password'] == password
+            ? _session()
+            : _json({
+                'error': {'code': 'unauthorized'},
+              }, 401);
+    }
     if (path == '/auth/dev/sign-in') {
       return (options.data as Map)['credential'] == devCredential
           ? _json(
@@ -89,6 +168,11 @@ class FakePinus implements HttpClientAdapter {
       _ => items.firstWhere((item) => item['id'] == last),
     }, 200);
   }
+
+  ResponseBody _session() => _json(
+    const TokenPair(accessToken: 'access', refreshToken: 'refresh').toJson(),
+    200,
+  );
 
   ResponseBody _json(Object? data, int status) => ResponseBody.fromString(
     jsonEncode(data),

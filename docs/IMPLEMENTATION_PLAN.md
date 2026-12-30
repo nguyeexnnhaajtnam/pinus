@@ -4,8 +4,10 @@ Phases 1A, 1B, and 2 established the framework, database invariants, and develop
 Space workflows. Phase 3 adds unified memory APIs, cursor pagination and geotagged projection,
 private staged media uploads, and a development Flutter composer and feed.
 
-Before production rollout, verify the identity provider and callback, configure private S3
-permissions and staging lifecycle rules, schedule the cleanup command, and test media playback
+Pairing (Phase 3.1) and [authentication](AUTHENTICATION.md) with Google and email are implemented.
+Before production rollout, finish the items under
+[Before production](AUTHENTICATION.md#before-production), configure private S3
+permissions and staging lifecycle rules, schedule the media and authentication cleanup commands, and test media playback
 and feed performance on physical devices. Confirm ownership, replacement membership, account
 deletion, and retention before introducing any purge workflow for shared content.
 

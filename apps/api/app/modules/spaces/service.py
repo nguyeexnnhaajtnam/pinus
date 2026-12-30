@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.modules.spaces.models import Membership, Space
+from app.modules.spaces.models import Membership, Space, User
 
 
 class SpaceUnavailable(Exception):
@@ -124,6 +124,13 @@ async def deletion_request(
                 member.user_id for member in members if member.deletion_approved_at
             ],
         }
+
+
+async def display_name(session, actor_id) -> str | None:
+    async with session.begin():
+        return await session.scalar(
+            select(User.display_name).where(User.id == actor_id)
+        )
 
 
 async def current_space_id(session, actor_id):

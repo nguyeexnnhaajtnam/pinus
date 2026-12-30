@@ -35,9 +35,14 @@ class AuthInterceptor extends Interceptor {
       return;
     }
     try {
-      final pair = await _coordinator.refresh();
+      // Another request may have renewed the session while this one was sent.
+      final latest = _controller.tokens?.accessToken;
+      final token =
+          latest == null || request.headers['Authorization'] == 'Bearer $latest'
+          ? (await _coordinator.refresh()).accessToken
+          : latest;
       request.extra[retryKey] = true;
-      request.headers['Authorization'] = 'Bearer ${pair.accessToken}';
+      request.headers['Authorization'] = 'Bearer $token';
       handler.resolve(await _dio.fetch<dynamic>(request));
     } on Object {
       handler.next(err);

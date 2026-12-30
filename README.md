@@ -118,12 +118,13 @@ user with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Keep t
 the ignored local environment file. Start FastAPI with the command above.
 
 Add `--dart-define=PINUS_DEV_SIGN_IN=true` to the Flutter run command. Release builds ignore it.
-Choose **Dev sign-in** on the sign-in screen, enter one configured credential, create a Space, and copy its invitation. Use another device or sign out and sign
+Press and hold the logo on the welcome screen, enter one configured credential, and copy the pairing invitation. Use another device or sign out and sign
 in with a second credential to accept it. For the automated suite, point
 `PINUS_TEST_DATABASE_URL` at an upgraded disposable loopback database named `pinus_phase1b`.
 The HTTP integration fixture starts Uvicorn on a loopback ephemeral port.
 
 See [API contracts](docs/API_CONTRACTS.md) and [security model](docs/SECURITY_MODEL.md).
+Email accounts and Google sign-in need the settings in [Authentication](docs/AUTHENTICATION.md).
 
 ## Phase 3 development media
 

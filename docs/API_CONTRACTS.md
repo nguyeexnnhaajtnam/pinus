@@ -1,4 +1,27 @@
-# Phase 2 API
+# Pinus API
+
+Email accounts, Google sign-in, and sessions are described in [Authentication](AUTHENTICATION.md#api).
+
+## Phase 3.1 Pair-first API
+
+The current onboarding uses the following authenticated endpoints. Standalone Space creation,
+Space-scoped invitations, unilateral leave, and the old Space deletion request routes are retired.
+Space reads, membership reads, and all existing content, media, and Map paths continue.
+
+| Endpoint | Result |
+|---|---|
+| `GET /pairing/current` | Current pairing, outgoing invitation metadata, or unpaired status |
+| `POST /pairing/invitations` | Single-use independent invitation and one-time raw token |
+| `POST /pairing/invitations/accept` | Accept token and return active Space or selection state |
+| `DELETE /pairing/invitations/{id}` | Revoke an owned pending invitation |
+| `GET /pairing/{id}/history` | Eligible historical Space IDs visible to the exact pair during selection |
+| `POST /pairing/{id}/space` | Record the caller's new-Space vote with `{}`. `restore_space_id` requires verified entitlement. |
+| `DELETE /pairing/{id}/selection` | Cancel a pairing that has yet to activate |
+| `POST /pairing/{id}/unpair` | Start or return the current unpair request |
+| `POST /pairing/{id}/unpair/{request_id}/{action}` | Non-requester approves/rejects, or requester cancels |
+
+The sections below also record historical Phase 2 contracts. Use the Pair-first routes for
+pairing and unpairing.
 
 All routes below except sign-in and refresh require an access bearer token. Requests
 and responses use JSON where a body is present. The error envelope contains
@@ -10,11 +33,11 @@ outside the caller's membership or unusable invitations, 409 for membership conf
 | Method and route | Contract |
 |---|---|
 | `POST /auth/dev/sign-in` | Takes `credential`. Returns a versioned token pair. Route is disabled without development credentials. |
-| `POST /auth/social/google` | Takes `identityToken`. Returns a token pair. Returns 404 without configured Google audiences. |
+| `POST /auth/social/google` | Takes `identityToken`. Returns a token pair. Each token works once. Returns 409 when the address has another account and 404 without configured Google audiences. |
 | `POST /auth/social/apple` | Takes `identityToken` and `rawNonce`. Returns a token pair. Returns 404 without configured Apple audiences. |
-| `POST /auth/refresh` | Takes `refreshToken`. Returns the replacement `version`, `accessToken`, and `refreshToken`. |
+| `POST /auth/refresh` | Takes `refreshToken`. Returns the replacement `version`, `accessToken`, and `refreshToken`. Reusing an old token after 10 seconds revokes the session. |
 | `POST /auth/sign-out` | Revokes the current session and returns 204. |
-| `GET /me` | Returns `id`, a default `display_name`, nullable `avatar_ref`, and nullable `active_space_id`. |
+| `GET /me` | Returns `id`, `display_name` ("Pinus member" when unset), nullable `avatar_ref`, and nullable `active_space_id`. |
 | `POST /spaces` | Takes an optional empty object. Returns 201 with `id`. |
 | `GET /spaces/current` | Returns `id` and `can_invite`, or JSON null. |
 | `GET /spaces/{id}` | Returns the active member's Space reference. |

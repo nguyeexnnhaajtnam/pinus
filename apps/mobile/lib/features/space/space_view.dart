@@ -16,28 +16,14 @@ class SpaceView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => RefreshIndicator(
     onRefresh: () async {
       ref.read(contentRevisionProvider.notifier).bump();
-      ref.invalidate(invitationProvider(space.id));
-      ref.invalidate(spaceProvider);
+      ref.invalidate(pairingProvider);
     },
     child: CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  space.memberCount == 2 ? 'Shared Space' : 'One active member',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                if (space.canInvite) ...[
-                  const SizedBox(height: 16),
-                  InvitationPanel(space.id),
-                ],
-              ],
-            ),
+          child: ViewTitle(
+            space.memberCount == 2 ? 'Shared Space' : 'One active member',
           ),
         ),
         MemoryFeed(space: space.id),

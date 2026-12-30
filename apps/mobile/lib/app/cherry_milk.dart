@@ -70,6 +70,120 @@ abstract final class CherryMilk {
     Color(0xFF34A853),
   ];
 
+  /// The approved mockup's fill for the Google button, light to deep rose.
+  static const googleFill = [Color(0xFFFBA6B9), Color(0xFFCD5677)];
+  static const googleText = Colors.white;
+
+  /// Rounded family of the brand headings, ASCII only.
+  static const brandFont = 'PinusBrand';
+
+  /// Text family of the authentication screens' fixed copy, ASCII only.
+  static const brandTextFont = 'PinusText';
+
+  /// The logo's back and front shapes, and the light where they overlap.
+  static const logoBack = [
+    Color(0xFFF298AD),
+    Color(0xFFCF6782),
+    Color(0xFF933A5A),
+  ];
+  static const logoFront = [
+    Color(0xFFC04E6E),
+    Color(0xFFCB5B7A),
+    Color(0xFFF79FB3),
+  ];
+  static const logoShared = [Color(0xFFFCC6D0), Color(0xFFF69FB1)];
+
+  /// The tile behind a person's initial, dark enough for white text.
+  static const avatarFill = [Color(0xFFC04E6E), Color(0xFF933A5A)];
+
+  /// Cards on the violet or milk page.
+  static Color panel(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.brightness == Brightness.dark
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.12)
+        : light.surface;
+  }
+
+  /// Pink details on the authentication screens.
+  static Color accent(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFFF78CA6)
+      : light.primary;
+
+  /// The wordmark, headline, and mail icon.
+  static Color brandText(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? Colors.white
+      : light.onSurface;
+
+  /// The tagline before its accented last word.
+  static Color tagline(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFFEFC2C9)
+      : light.onSurfaceVariant;
+
+  /// The page behind authentication screens, near-black plum in the dark theme.
+  static const _authDark = Color(0xFF0E0011);
+
+  /// The app theme with the authentication background and pill buttons.
+  static ThemeData authentication(ThemeData base) {
+    final isDark = base.brightness == Brightness.dark;
+    final page = isDark ? _authDark : base.scaffoldBackgroundColor;
+    final pill = ButtonStyle(
+      shape: const WidgetStatePropertyAll(StadiumBorder()),
+      minimumSize: const WidgetStatePropertyAll(Size(48, 52)),
+      textStyle: WidgetStatePropertyAll(
+        base.textTheme.labelLarge?.copyWith(
+          fontFamily: brandTextFont,
+          fontSize: 17.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+        ),
+      ),
+    );
+    final border = isDark ? const Color(0xFFE9B8BC) : base.colorScheme.outline;
+    OutlineInputBorder field(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(20),
+      borderSide: BorderSide(color: color, width: 2),
+    );
+    return base.copyWith(
+      scaffoldBackgroundColor: page,
+      appBarTheme: base.appBarTheme.copyWith(backgroundColor: page),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) =>
+            const Icon(Icons.chevron_left_rounded, size: 30),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: base.colorScheme.onSurface,
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        fillColor: base.colorScheme.onSurface.withValues(
+          alpha: isDark ? 0.12 : 0.07,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 15,
+        ),
+        border: field(Colors.transparent),
+        enabledBorder: field(Colors.transparent),
+        disabledBorder: field(Colors.transparent),
+        focusedBorder: field(base.colorScheme.primary),
+        errorBorder: field(base.colorScheme.error),
+        focusedErrorBorder: field(base.colorScheme.error),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: pill.merge(base.filledButtonTheme.style),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: pill
+            .copyWith(side: WidgetStatePropertyAll(BorderSide(color: border)))
+            .merge(base.outlinedButtonTheme.style),
+      ),
+    );
+  }
+
   /// Overrides only the enabled foreground, so disabled buttons keep the
   /// shared disabled treatment.
   static ButtonStyle destructive(BuildContext context) {
@@ -153,29 +267,6 @@ abstract final class CherryMilk {
         focusElevation: 0,
         hoverElevation: 0,
         shape: shape,
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: colors.surface,
-        height: 62,
-        elevation: 0,
-        indicatorColor: Colors.transparent,
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? colors.primary
-                : colors.onSurfaceVariant,
-            size: 22,
-          ),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            color: states.contains(WidgetState.selected)
-                ? colors.primary
-                : colors.onSurfaceVariant,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

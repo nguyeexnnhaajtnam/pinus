@@ -1,12 +1,14 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
+from app.modules.auth import accounts
+from app.modules.auth.passwords import MAX_LENGTH, MIN_LENGTH, acceptable
 from app.modules.auth.service import (
     Unauthorized,
     dev_sign_in,
@@ -39,6 +41,65 @@ class AppleLogin(GoogleLogin):
 class Refresh(BaseModel):
     model_config = ConfigDict(extra="forbid")
     refreshToken: str = Field(min_length=1, max_length=128)
+
+
+def new_password(value: SecretStr) -> SecretStr:
+    return SecretStr(acceptable(value.get_secret_value()))
+
+
+def display_name(value: str) -> str:
+    value = " ".join(value.split())
+    if not value.isprintable() or not value:
+        raise ValueError("Enter a name")
+    return value
+
+
+Email = Annotated[str, Field(max_length=320), AfterValidator(accounts.normalize_email)]
+NewPassword = Annotated[
+    SecretStr,
+    Field(min_length=MIN_LENGTH, max_length=MAX_LENGTH),
+    AfterValidator(new_password),
+]
+Secret = Annotated[str, Field(min_length=1, max_length=128)]
+Code = Annotated[str, Field(min_length=1, max_length=32)]
+
+
+class EmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: Email
+
+
+class Registration(EmailRequest):
+    displayName: Annotated[str, Field(max_length=80), AfterValidator(display_name)]
+    password: NewPassword
+
+
+class PasswordLogin(EmailRequest):
+    password: SecretStr = Field(min_length=1, max_length=MAX_LENGTH)
+
+
+class Resend(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    requestToken: Secret
+    purpose: Literal["verify", "reset"] = "verify"
+
+
+class VerifyEmail(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    requestToken: Secret
+    code: Code
+
+
+class ResetPassword(VerifyEmail):
+    password: NewPassword
+
+
+class CodeRequested(BaseModel):
+    """Identical whether or not the address has an account."""
+
+    requestToken: str
+    codeExpiresIn: int = int(accounts.CODE_LIFETIME.total_seconds())
+    resendAfter: int = int(accounts.RESEND_DELAY.total_seconds())
 
 
 class TokenPair(BaseModel):
@@ -83,10 +144,10 @@ async def exchange(
     request.app.state.sign_in_limiter.check(
         request.client.host if request.client else "unknown"
     )
-    subject = await verifier.subject(
+    claims = await verifier.identify(
         body.identityToken, getattr(body, "rawNonce", None)
     )
-    return TokenPair(**await provider_sign_in(db, provider, subject))
+    return TokenPair(**await provider_sign_in(db, provider, claims))
 
 
 @router.post("/social/google")
@@ -97,6 +158,79 @@ async def google(body: GoogleLogin, db: Database, request: Request) -> TokenPair
 @router.post("/social/apple")
 async def apple(body: AppleLogin, db: Database, request: Request) -> TokenPair:
     return await exchange("apple", body, db, request)
+
+
+def email_enabled(request: Request) -> None:
+    """Rejects email routes without SMTP and limits attempts per address."""
+    if request.app.state.mailer is None:
+        raise HTTPException(404)
+    request.app.state.sign_in_limiter.check(
+        request.client.host if request.client else "unknown"
+    )
+
+
+emails = APIRouter(dependencies=[Depends(email_enabled)])
+
+
+def deliver(request: Request, tasks: BackgroundTasks, message: tuple | None) -> None:
+    # Sent after the response, so timing does not reveal whether one was due.
+    if message:
+        kind, address, values = message
+        tasks.add_task(request.app.state.mailer.send, kind, address, **values)
+
+
+@emails.post("/register", status_code=202)
+async def register(
+    body: Registration, db: Database, request: Request, tasks: BackgroundTasks
+) -> CodeRequested:
+    secret, message = await accounts.register(
+        db, body.email, body.password.get_secret_value(), body.displayName
+    )
+    deliver(request, tasks, message)
+    return CodeRequested(requestToken=secret)
+
+
+@emails.post("/email/verify")
+async def verify_email(body: VerifyEmail, db: Database) -> TokenPair:
+    return TokenPair(**await accounts.verify(db, body.requestToken, body.code))
+
+
+@emails.post("/email/resend", status_code=202)
+async def resend_email(
+    body: Resend, db: Database, request: Request, tasks: BackgroundTasks
+) -> CodeRequested:
+    message = await accounts.resend(db, body.purpose, body.requestToken)
+    deliver(request, tasks, message)
+    return CodeRequested(requestToken=body.requestToken)
+
+
+@emails.post("/login")
+async def password_login(
+    body: PasswordLogin, db: Database, request: Request
+) -> TokenPair:
+    request.app.state.password_limiter.check(body.email)
+    return TokenPair(
+        **await accounts.login(db, body.email, body.password.get_secret_value())
+    )
+
+
+@emails.post("/password/forgot", status_code=202)
+async def forgot_password(
+    body: EmailRequest, db: Database, request: Request, tasks: BackgroundTasks
+) -> CodeRequested:
+    secret, message = await accounts.begin(db, "reset", body.email)
+    deliver(request, tasks, message)
+    return CodeRequested(requestToken=secret)
+
+
+@emails.post("/password/reset", status_code=204)
+async def reset_password(body: ResetPassword, db: Database) -> None:
+    await accounts.reset_password(
+        db, body.requestToken, body.code, body.password.get_secret_value()
+    )
+
+
+router.include_router(emails)
 
 
 @router.post("/refresh")

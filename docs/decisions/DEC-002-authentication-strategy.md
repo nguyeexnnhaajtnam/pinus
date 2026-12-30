@@ -2,7 +2,7 @@
 
 ## Status
 
-Approved
+Approved. [DEC-004](DEC-004-email-accounts.md) replaces the provider choice.
 
 ## Date
 

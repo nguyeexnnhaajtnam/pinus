@@ -12,12 +12,10 @@ from PIL import Image
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker
+from test_pairing_integration import accept, issue
 from test_phase2_integration import (
-    accept,
     actors,
-    create,
     database,
-    invite,
 )
 
 from app.core.settings import Settings
@@ -38,9 +36,17 @@ with_storage = pytest.mark.skipif(
 def shared_space(fixture):
     api, _ = fixture
     (user_a, a, _), (user_b, b, _), (_, outsider, _) = actors(fixture, 3)
-    space = create(api, a)
-    assert accept(api, b, invite(api, a, space)).status_code == 200
+    result = accept(api, b, issue(api, a))
+    assert result.status_code == 200, result.text
+    space = result.json()["space_id"]
     return api, f"/spaces/{space}", (user_a, a), (user_b, b), outsider
+
+
+def end_pair(api, a, b):
+    pairing = api.get("/pairing/current", headers=a).json()
+    root = f"/pairing/{pairing['id']}/unpair"
+    token = api.post(root, headers=a).json()["unpair_id"]
+    assert api.post(f"{root}/{token}/approve", headers=b).status_code == 200
 
 
 def publish(api, root, actor, **components):
@@ -166,9 +172,10 @@ def test_text_location_versions_feed_and_access(running_api):
     )
     assert api.get(f"{root}/map", headers=b).json()["items"] == []
     assert api.get(f"{root}/items/{point['id']}", headers=b).status_code == 404
-    assert api.post(f"{root}/leave", headers=b).status_code == 204
-    assert api.get(detail, headers=b).status_code == 404
     assert api.get(detail, headers=a).json()["body"] == "shared"
+    end_pair(api, a, b)
+    assert api.get(detail, headers=b).status_code == 404
+    assert api.get(detail, headers=a).status_code == 404
 
 
 def test_content_races_and_postgres_guard(running_api):
@@ -303,9 +310,16 @@ def test_live_mixed_media_acceptance(running_api, tmp_path):
     assert api.get(f"{root}/map", headers=b).json()["items"] == []
     assert api.get(f"{root}/media/{extra['id']}/access", headers=b).status_code == 404
     assert api.get(f"{root}/items/{mixed['id']}", headers=b).status_code == 404
-    assert api.post(f"{root}/leave", headers=b).status_code == 204
+    end_pair(api, a, b)
     assert api.get(path, headers=b).status_code == 404
-    assert api.get(f"{root}/items/{image_item['id']}", headers=a).status_code == 200
+    assert api.get(f"{root}/items/{image_item['id']}", headers=a).status_code == 404
+
+    async def preserved(db):
+        memory = await db.get(Memory, UUID(image_item["id"]))
+        asset = await db.get(MediaAsset, UUID(image["id"]))
+        return memory.deleted_at, asset.memory_id
+
+    assert database(preserved) == (None, UUID(image_item["id"]))
 
 
 @with_storage
@@ -330,7 +344,9 @@ def test_media_rejection_and_attachment_concurrency(running_api):
     )
     first = authorise(api, root, a, "image/png", png("red"))
     second = authorise(api, root, a, "image/png", png("green"))
-    other = f"/spaces/{create(api, outsider)}"
+    ((_, partner, _),) = actors(running_api, 1)
+    other_pair = accept(api, partner, issue(api, outsider)).json()
+    other = f"/spaces/{other_pair['space_id']}"
     foreign = authorise(api, other, outsider, "image/png", png("blue"))
     for target, actor, asset in [
         (root, a, first),

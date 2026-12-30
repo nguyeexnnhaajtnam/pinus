@@ -1,4 +1,12 @@
-# Pinus Phase 1B database
+# Pinus database
+
+Revision `0006` adds `users.display_name`, verified email accounts, pending codes, and token replay
+records. See the [authentication ERD](AUTHENTICATION.md#database).
+
+Revision `0005` adds `pairings` and Space-independent `pairing_invitations`. Deferred
+constraints require the two active membership rows to match the active pairing, and
+archived Spaces to have zero active memberships. See the [updated Pairing ERD and legacy
+migration rules](PAIRING_DOMAIN.md). The content/media ERD below still applies.
 
 ```mermaid
 erDiagram
