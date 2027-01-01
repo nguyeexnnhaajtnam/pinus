@@ -68,82 +68,133 @@ class PinMap extends ConsumerWidget {
     return Stack(
       children: [
         Positioned.fill(child: ref.watch(pinMapRendererProvider)(this)),
-        Positioned(top: 0, left: 8, right: 72, child: _credits(context, ref)),
+        const Positioned(top: 0, left: 8, right: 72, child: _Credits()),
       ],
     );
   }
+}
 
-  Widget _credits(BuildContext context, WidgetRef ref) {
+/// Who made the map. The text folds away after five seconds, as OpenStreetMap
+/// allows, and the button shows it again. MapTiler's logo has to stay.
+class _Credits extends ConsumerStatefulWidget {
+  const _Credits();
+
+  @override
+  ConsumerState<_Credits> createState() => _CreditsState();
+}
+
+class _CreditsState extends ConsumerState<_Credits> {
+  bool _open = true;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _foldLater();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _foldLater() {
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _open = false);
+    });
+  }
+
+  void _toggle() {
+    setState(() => _open = !_open);
+    _open ? _foldLater() : _timer?.cancel();
+  }
+
+  Widget _link(String page, {String? label, required Widget child}) =>
+      Semantics(
+        link: true,
+        label: label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () =>
+              launchUrl(Uri.parse(page), mode: LaunchMode.externalApplication),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(widthFactor: 1, heightFactor: 1, child: child),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = CherryMilk.map(theme.brightness);
     final config = ref.watch(appConfigProvider);
-    Widget link(String page, {String? label, required Widget child}) =>
-        Semantics(
-          link: true,
-          label: label,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => launchUrl(
-              Uri.parse(page),
-              mode: LaunchMode.externalApplication,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              child: Center(widthFactor: 1, heightFactor: 1, child: child),
+    final owners = Wrap(
+      children: [
+        // Each owner links to its own terms.
+        for (final owner in config.mapAttribution.split(RegExp(r'\s+(?=©)')))
+          _link(
+            owner.contains('MapTiler')
+                ? 'https://www.maptiler.com/copyright/'
+                : owner.contains('OpenFreeMap')
+                ? 'https://openfreemap.org'
+                : 'https://www.openstreetmap.org/copyright',
+            child: Container(
+              margin: const EdgeInsets.only(left: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: ShapeDecoration(
+                color: colors.land.withValues(alpha: 0.85),
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                owner,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 10,
+                  letterSpacing: 0,
+                  color: colors.label,
+                ),
+              ),
             ),
           ),
-        );
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Each owner links to its own terms.
-            for (final owner in config.mapAttribution.split(
-              RegExp(r'\s+(?=©)'),
-            ))
-              link(
-                owner.contains('MapTiler')
-                    ? 'https://www.maptiler.com/copyright/'
-                    : owner.contains('OpenFreeMap')
-                    ? 'https://openfreemap.org'
-                    : 'https://www.openstreetmap.org/copyright',
-                child: Container(
-                  margin: const EdgeInsets.only(left: 4),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: ShapeDecoration(
-                    color: colors.land.withValues(alpha: 0.85),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    owner,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 10,
-                      letterSpacing: 0,
-                      color: colors.label,
-                    ),
+            if (config.showMapTilerLogo)
+              _link(
+                'https://www.maptiler.com',
+                label: 'MapTiler',
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Image.asset(
+                    'assets/images/maptiler.png',
+                    width: 67,
+                    height: 20,
+                    excludeFromSemantics: true,
                   ),
                 ),
               ),
-          ],
-        ),
-        if (config.showMapTilerLogo)
-          link(
-            'https://www.maptiler.com',
-            label: 'MapTiler',
-            child: Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Image.asset(
-                'assets/images/maptiler.png',
-                width: 67,
-                height: 20,
-                excludeFromSemantics: true,
+            IconButton(
+              tooltip: 'Map credits',
+              onPressed: _toggle,
+              icon: Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: colors.label,
               ),
             ),
-          ),
+          ],
+        ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: _open ? owners : const SizedBox.shrink(),
+        ),
       ],
     );
   }

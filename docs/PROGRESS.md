@@ -112,7 +112,7 @@ Map now draws saved places with MapLibre: photo and location pins, native groups
 preview card, a list of all places, and light and dark styles. A new memory can take its location
 from the map. The camera and selection stay when switching views and after saving.
 
-- `dart analyze` reported no issues and 109 Flutter tests passed. The map itself is a native view,
+- `dart analyze` reported no issues and 110 Flutter tests passed. The map itself is a native view,
   so tests replace it with a fake.
 - On an Android emulator with the live API and made-up places, in both themes: groups opening on
   tap, several memories at one place, pin selection, the list, choosing a place and saving it,

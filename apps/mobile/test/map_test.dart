@@ -223,4 +223,17 @@ void main() {
     expect(find.text('10.500000'), findsOneWidget);
     expect(find.text('106.500000'), findsOneWidget);
   });
+
+  testWidgets('map credits fold away and can be shown again', (tester) async {
+    final api = FakePinus()..items.add(memory('a', place: 'Da Lat'));
+    await _openMap(tester, api);
+    final credit = find.textContaining('OpenStreetMap');
+    expect(credit, findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(credit, findsNothing);
+    await tester.tap(find.byTooltip('Map credits'));
+    await tester.pumpAndSettle();
+    expect(credit, findsOneWidget);
+  });
 }
