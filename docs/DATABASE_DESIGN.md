@@ -1,5 +1,8 @@
 # Pinus database
 
+Revision `0007` adds a trigger that allows each user one active pairing. See
+[Pairing domain](PAIRING_DOMAIN.md#authorization-and-open-policies).
+
 Revision `0006` adds `users.display_name`, verified email accounts, pending codes, and token replay
 records. See the [authentication ERD](AUTHENTICATION.md#database).
 

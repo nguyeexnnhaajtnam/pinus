@@ -1,3 +1,4 @@
+import asyncio
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -5,9 +6,11 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 from test_phase2_integration import actors, database
 
-from app.modules.pairing.models import PairInvitation
+from app.modules.pairing.models import Pairing, PairInvitation
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("PINUS_TEST_DATABASE_URL"), reason="requires disposable PostgreSQL"
@@ -129,3 +132,59 @@ def test_invitation_races_revocation_and_expiry(running_api):
     assert sorted(response.status_code for response in results) == [200, 409]
     assert api.get("/pairing/current", headers=b).json()["state"] == "ACTIVE"
     assert accept(api, b, issue(api, d)).status_code == 409
+
+
+def active_pair(one, two, **values):
+    first, second = sorted((one, two))
+    return Pairing(first_id=first, second_id=second, **values)
+
+
+def test_database_allows_one_active_pairing_per_user(running_api):
+    a, b, c, d = sorted(UUID(str(person[0])) for person in actors(running_api, 4))
+
+    async def check(db):
+        async def rejected(*pairs):
+            with pytest.raises(IntegrityError, match="only one active pairing"):
+                async with db.begin():
+                    db.add_all(pairs)
+
+        await rejected(active_pair(a, b), active_pair(b, c))
+        ended, pair = uuid4(), uuid4()
+        async with db.begin():
+            db.add(active_pair(a, c, id=ended, ended_at=datetime.now(UTC)))
+            db.add(active_pair(b, c, id=pair))
+        # The shared user can sit in either column.
+        for one, two in ((a, b), (b, d), (a, c), (c, d), (b, c)):
+            await rejected(active_pair(one, two))
+        with pytest.raises(IntegrityError, match="only one active pairing"):
+            async with db.begin():
+                await db.execute(
+                    update(Pairing).where(Pairing.id == ended).values(ended_at=None)
+                )
+        async with db.begin():
+            await db.execute(
+                update(Pairing)
+                .where(Pairing.id == pair)
+                .values(ended_at=datetime.now(UTC))
+            )
+            db.add(active_pair(b, d))
+
+    database(check)
+
+
+def test_database_rejects_concurrent_pairings(running_api):
+    a, b, c = (UUID(str(person[0])) for person in actors(running_api, 3))
+
+    async def race(db):
+        async with AsyncSession(db.bind) as other:
+            db.add(active_pair(a, b))
+            await db.flush()
+            other.add(active_pair(b, c))
+            second = asyncio.create_task(other.flush())
+            await asyncio.sleep(0.3)
+            assert not second.done()
+            await db.commit()
+            with pytest.raises(IntegrityError, match="only one active pairing"):
+                await second
+
+    database(race)

@@ -74,8 +74,10 @@ triggers while preserving archive markers and closed memberships.
 
 ## Authorization and open policies
 
-Mutations lock participant rows in canonical UUID order. Existing unique active memberships
-enforce one active pairing per user. Deferred checks require each live Space to match exactly
+Mutations lock participant rows in canonical UUID order. Revision `0007` adds a trigger that
+rejects a second active pairing for either user, including one still waiting for a Space, which
+has no memberships to check. The upgrade stops without changing data if such pairings already
+exist. Deferred checks require each live Space to match exactly
 its Pairing's two members. Selection and unpair approval serialize with these locks. Historical
 eligibility exposes only Space IDs for the exact two mutually consenting users. Restoration
 fails closed until server-verified entitlement and billing are defined. Pending approval keeps

@@ -23,6 +23,9 @@ The approved welcome screen replaces the earlier sign-in screen. Revision `0006`
   been run on an iPhone.
 - CI now lints the FastAPI service, runs its migrations both ways, and runs its tests with
   PostgreSQL and SeaweedFS. Before this it tested only the retired NestJS code.
+- Revision `0007` makes PostgreSQL reject a second active pairing for a person. It was applied to an
+  empty database, downgraded, and applied again, and it refused a database that already had such
+  pairings without changing it. The backend run passed 84 tests and skipped 8.
 - A release build with `PINUS_DEV_SIGN_IN=true` contains no development sign-in text or endpoint.
 
 Real Google and Apple sign-in, email delivery through a provider, iOS, and a release signing key
