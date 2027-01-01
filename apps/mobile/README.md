@@ -37,6 +37,10 @@ The app asks for the location when the map is first opened. The position is used
 
 Android builds need JDK 21 or later, and iOS needs 15.5 or later.
 
+## Release signing
+
+Android release builds are signed with the key described in `android/key.properties`, which Git ignores. Without that file they are unsigned and cannot be installed. See [Deployment](../../docs/DEPLOYMENT.md#android-release).
+
 ## Social-login setup
 
 - Google: register the existing Android package `com.pinus.pinus_mobile` and iOS bundle `com.pinus.pinusMobile` in the provider console. Pass the Web OAuth client ID as `GOOGLE_SERVER_CLIENT_ID`; the backend must list that same value in `PINUS_GOOGLE_AUDIENCES`. Keep downloaded platform configuration and provider credentials out of Git.

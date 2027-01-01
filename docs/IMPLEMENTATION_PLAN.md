@@ -15,3 +15,8 @@ Phase 4 delivers the mobile UI in the Cherry Milk identity, including the Map sh
 integrates MapLibre with photo pins, clustering, neutral light and dark map styles,
 and cherry accents for selected markers. Tiles come
 from MapTiler, or from OpenFreeMap without a key. Onyx remains post-MVP.
+
+Phase 6 prepares the release. The security review, measurements, restore rehearsal, and production
+image are done. The rest waits for the [decisions](DEPLOYMENT.md#decisions-before-release), real
+provider accounts, iOS, and physical devices. Phase 7, paid restoration, needs an approved billing
+specification.

@@ -11,12 +11,16 @@ class SpaceUnavailable(Exception):
 
 
 async def lock_member_space(
-    session: AsyncSession, space_id: UUID, actor_id: UUID
+    session: AsyncSession, space_id: UUID, actor_id: UUID, *, share: bool = False
 ) -> tuple[Space, list[Membership], Membership]:
+    """Holds the Space while the caller works on it.
+
+    With `share`, readers do not wait for each other, only for writers.
+    """
     space = await session.scalar(
         select(Space)
         .where(Space.id == space_id, Space.deleted_at.is_(None))
-        .with_for_update()
+        .with_for_update(read=share)
     )
     if space is None:
         raise SpaceUnavailable
@@ -51,7 +55,7 @@ async def current_space_id(session, actor_id):
 
 async def space_members(session, space_id, actor_id):
     async with session.begin():
-        _, members, _ = await lock_member_space(session, space_id, actor_id)
+        _, members, _ = await lock_member_space(session, space_id, actor_id, share=True)
         return sorted(members, key=lambda member: member.slot)
 
 

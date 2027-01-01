@@ -381,7 +381,8 @@ is the official image, and its label uses Google Sans.
   tokens with a local key.
 - Apple sign-in on Android, or a decision to hide its button there.
 - An email provider, verified domain, and a delivery test.
-- A release signing key. The Android release build still uses the debug key.
+- A release signing key. [Without one](DEPLOYMENT.md#android-release), the Android release build is
+  unsigned.
 - HTTPS termination and rate limits at the edge.
 - Terms of Service, Privacy Policy, and account deletion, which app stores require.
 - App Store guideline 4.8 on login services. Sign in with Apple is meant to satisfy it, so it must

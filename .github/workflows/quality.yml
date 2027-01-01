@@ -67,6 +67,43 @@ jobs:
           exit 1
       - run: uv run pytest -ra
 
+  image:
+    name: API production image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: pinus
+          POSTGRES_USER: pinus
+          POSTGRES_PASSWORD: pinus_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pinus -d pinus"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PINUS_DATABASE_URL: postgresql+asyncpg://pinus:pinus_test@127.0.0.1:5432/pinus
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t pinus-api apps/api
+      - name: Migrate, start, and check the image
+        run: |
+          run="docker run --network host -e PINUS_DATABASE_URL"
+          $run --rm pinus-api alembic upgrade head
+          $run --rm pinus-api python -m app.modules.auth.cleanup
+          $run --rm pinus-api python -c \
+            "import imageio_ffmpeg, subprocess; subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-version'], check=True)"
+          $run -d --name api pinus-api
+          trap 'docker logs api' EXIT
+          curl -sS --fail --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/ready
+          for path in docs openapi.json; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000/$path")" = 404
+          done
+
   mobile:
     name: Flutter lint and tests
     runs-on: ubuntu-latest

@@ -48,8 +48,10 @@ Invitations expire after 15 minutes. The hash is unique, acceptance is single-us
 revocation and acceptance serialize through locks on the users. Each person has at most one pending
 invitation and can make five in 15 minutes, including revoked ones. Development login and token
 verification rely on high-entropy inputs and an isolated environment. A production edge abuse policy
-remains part of the provider integration. Tokens are sent in request bodies or bearer headers. Use `--no-access-log` for
-the local Uvicorn process. Structured application logs contain request IDs and status only.
+is listed in [Deployment](DEPLOYMENT.md). Tokens are sent in request bodies or bearer headers. Use `--no-access-log` for
+the local Uvicorn process. Structured application logs contain the request ID, method, route template, status, and
+duration. A failure adds the error's type and code locations. IDs, text, addresses, and tokens are
+left out.
 
 Unpairing marks the Space as deleted and closes both memberships while retaining stored records.
 Account deletion, physical purging, and long-term retention
@@ -75,3 +77,33 @@ authorizations, and issued links can remain usable until expiration. The cleanup
 retryable database claims, preserves attached and historically attached objects, and removes
 expired staging and abandoned validated copies. Configure a storage-side expiry rule for the
 `staging/` prefix as a backstop for late uploads. Keep the `validated/` prefix outside that rule.
+
+Completing an upload holds no lock on the Space while the file is processed. Membership is checked
+again before the file is marked ready, so someone unpaired meanwhile receives 404.
+
+## Requests and devices
+
+Request bodies over 512 KiB are refused, since files go to storage. In production the API
+description is not served, and development credentials stop the API from starting. Android backup
+and device transfer exclude the app's data. The database connection is encrypted only if its URL
+asks for it, as shown in [Deployment](DEPLOYMENT.md).
+
+## Checks by threat
+
+Tests are in `apps/api/tests`.
+
+| Threat | Check |
+|---|---|
+| A new route is left open | `test_only_sign_in_and_health_are_public` |
+| An outsider or former member reads or changes a Space | `test_space_routes_reject_outsiders_and_former_members` |
+| One pair reaches another's memory by its ID | `test_another_pair_cannot_reach_a_memory_through_its_own_space` |
+| A stolen refresh token is reused | `test_reused_refresh_token_ends_the_session` |
+| A Google or Apple token is forged or replayed | `test_untrusted_google_tokens_are_rejected`, `test_google_token_is_accepted_once`, `test_apple_requires_the_bound_nonce` |
+| Someone claims another person's address | `test_another_registration_cannot_capture_an_address`, `test_google_never_joins_a_password_account` |
+| Codes or passwords are guessed | `test_codes_expire_and_allow_few_attempts`, `test_attempts_are_limited` |
+| A person joins two pairings at once | `test_database_rejects_concurrent_pairings` |
+| A file is invalid or a photo carries its location | `test_media_rejection_and_attachment_concurrency`, `test_image_orientation_thumbnail_bound_and_metadata_removal` |
+| Logs reveal private content | `test_logs_describe_requests_without_their_values` |
+
+Not covered: an independent security review, real provider sign-in, TLS and limits at the proxy,
+bucket permissions, and someone holding an unlocked phone.

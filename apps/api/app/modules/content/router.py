@@ -14,6 +14,8 @@ from app.modules.media.models import MediaAsset
 
 router = APIRouter(prefix="/spaces/{space_id}")
 PageSize = Annotated[int, Query(ge=1, le=50)]
+# Markers are small, and the app always loads all of them.
+MapPageSize = Annotated[int, Query(ge=1, le=500)]
 Cursor = Annotated[str | None, Query(max_length=140)]
 
 
@@ -159,7 +161,7 @@ async def map_projection(
     space_id: UUID,
     db: Database,
     actor: Actor,
-    limit: PageSize = 50,
+    limit: MapPageSize = 500,
     cursor: Cursor = None,
 ) -> MapPage:
     rows, media = await service.page_bundle(

@@ -36,7 +36,7 @@ async def page_bundle(
     session, space_id, actor_id, *, after=None, limit=51, located=False
 ):
     async with session.begin():
-        await lock_member_space(session, space_id, actor_id)
+        await lock_member_space(session, space_id, actor_id, share=True)
         query = select(Memory).where(
             Memory.space_id == space_id, Memory.deleted_at.is_(None)
         )
@@ -174,7 +174,7 @@ def check_version(memory: Memory, version: int | None) -> None:
 
 async def detail_bundle(session, space_id, actor_id, memory_id):
     async with session.begin():
-        await lock_member_space(session, space_id, actor_id)
+        await lock_member_space(session, space_id, actor_id, share=True)
         row = await _find_memory(session, space_id, memory_id)
         media = await attachments(session, [memory_id])
         return row, media.get(memory_id, [])

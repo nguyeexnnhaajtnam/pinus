@@ -81,30 +81,42 @@ async def complete_upload(
     actor: UUID,
     media_id: UUID,
 ) -> MediaAsset:
+    asset = select(MediaAsset).where(
+        MediaAsset.id == media_id,
+        MediaAsset.space_id == space_id,
+        MediaAsset.uploaded_by == actor,
+    )
     async with db.begin():
-        await lock_member_space(db, space_id, actor)
+        await lock_member_space(db, space_id, actor, share=True)
+        row = await db.scalar(asset)
+        if row is None:
+            raise SpaceUnavailable
+        if row.ready_at is not None:
+            return usable(row)
+    async with db.begin():
+        # Processing can take many seconds. Only the asset stays locked, so that
+        # the Space can be used meanwhile.
         row = await db.scalar(
-            select(MediaAsset)
-            .where(
-                MediaAsset.id == media_id,
-                MediaAsset.space_id == space_id,
-                MediaAsset.uploaded_by == actor,
-            )
-            .with_for_update()
+            asset.with_for_update().execution_options(populate_existing=True)
         )
         if row is None:
             raise SpaceUnavailable
-        now = datetime.now(UTC)
-        if row.memory_id is None and row.expires_at <= now:
-            raise InvalidMedia
-        if row.ready_at is None:
+        if usable(row).ready_at is None:
             processed = await run_in_threadpool(seal, storage, row, settings)
+            # The pair may have ended while the file was processed.
+            await lock_member_space(db, space_id, actor, share=True)
             row.ready_at = datetime.now(UTC)
             row.expires_at = row.ready_at + timedelta(hours=ASSET_HOURS)
             row.size = len(processed.original)
             row.width, row.height = processed.width, processed.height
             row.duration = processed.duration
         return row
+
+
+def usable(row: MediaAsset) -> MediaAsset:
+    if row.memory_id is None and row.expires_at <= datetime.now(UTC):
+        raise InvalidMedia
+    return row
 
 
 async def access_media(
@@ -117,7 +129,7 @@ async def access_media(
     original: bool,
 ) -> str:
     async with db.begin():
-        await lock_member_space(db, space_id, actor)
+        await lock_member_space(db, space_id, actor, share=True)
         row = await db.scalar(
             select(MediaAsset)
             .join(Memory, MediaAsset.memory_id == Memory.id)

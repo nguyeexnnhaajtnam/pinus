@@ -39,8 +39,8 @@ flowchart LR
 
 Flutter's `features/health/data/health_api_client.dart` calls liveness. In `apps/api/app/main.py`,
 the application factory validates settings, opens an engine at startup, and disposes it at shutdown.
-Request middleware assigns a generated ID, logs the ID and status, and returns the ID in
-`X-Request-ID`. Liveness is independent of the database. Readiness opens a request-scoped session
+Request middleware assigns a generated ID, logs it with the method, route template, status, and
+duration, and returns the ID in `X-Request-ID`. Liveness is independent of the database. Readiness opens a request-scoped session
 through `app/core/database.py`, runs a bounded `SELECT 1`, and closes the session. A failed probe
 returns 503 with the same error envelope used for HTTP and validation errors.
 
@@ -54,6 +54,9 @@ Alembic uses the same validated database settings and SQLAlchemy metadata. Revis
 adds the Phase 1B domain schema. Revision `0002` adds sessions, invitations, and deletion request IDs.
 FastAPI exposes Space and memory operations through feature routers.
 See [database design](DATABASE_DESIGN.md) for the current schema and transaction boundaries.
+
+Reads hold a shared lock on the Space, so they run side by side. Writes, pairing changes, and
+unpairing hold it alone. [Deployment](DEPLOYMENT.md) covers the production image, releases, and backups.
 
 ## Authentication
 

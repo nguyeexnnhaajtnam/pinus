@@ -25,7 +25,8 @@ All routes below except sign-in and refresh require an access bearer token. Requ
 and responses use JSON where a body is present. The error envelope contains
 `error.code`, `error.message`, and `error.request_id`. Responses carry `X-Request-ID` and
 `Cache-Control: no-store`. The API returns 401 for unusable sessions, 404 for private resources
-outside the caller's membership or unusable invitations, 409 for conflicts, and 422 for invalid payloads.
+outside the caller's membership or unusable invitations, 409 for conflicts, 413 with
+`body_too_large` for bodies over 512 KiB, and 422 for invalid payloads.
 
 | Method and route | Contract |
 |---|---|
@@ -50,7 +51,7 @@ All paths in this table begin with `/spaces/{space_id}` and require an active me
 | `GET /items/{id}` | Returns one visible memory with authorship, editor, timestamps, and version. |
 | `PATCH /items/{id}` | Supplies the current `version` and changed fields. Explicit null clears body or location. An empty `media_ids` clears attachments. |
 | `DELETE /items/{id}?version=...` | Tombstones the memory and returns 204. |
-| `GET /map` | Returns geotagged marker IDs, location, and optional `thumbnail_id`, with the same cursor envelope. |
+| `GET /map` | Returns geotagged marker IDs, location, and optional `thumbnail_id`, with the same cursor envelope. `limit` is 1 to 500 and defaults to 500. |
 | `POST /media/uploads` | Takes `mime_type` and `size`. Returns reservation ID, signed staging PUT URL, exact headers, and expiration. |
 | `POST /media/uploads/{id}/complete` | Validates and seals the uploader's reservation. Returns the same asset ID on a successful retry. |
 | `GET /media/{id}/access` | Returns a short-lived preview URL. Pass `original=true` for a validated full-size image or playable MP4. |

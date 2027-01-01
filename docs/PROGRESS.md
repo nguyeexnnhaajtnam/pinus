@@ -1,5 +1,25 @@
 # Pinus progress
 
+## Phase 6: release preparation, in progress
+
+Done without a product decision: a review of security and authorization, measurements, a restore
+rehearsal, a production image, and Android release signing. [Deployment](DEPLOYMENT.md) has the
+steps and timings, and the [security model](SECURITY_MODEL.md#checks-by-threat) lists the checks.
+
+- Processing an upload used to block the whole Space until it finished. It no longer does, and the
+  new test for it fails on the earlier code.
+- Reads share the Space lock. Loading 2,500 places takes 5 requests instead of 50.
+- Production hides the API description, and large request bodies are refused. Logs gained the route
+  and duration without private values.
+- The media cleanup command now continues until nothing is left, not only for 100 uploads.
+- An Android release build without the release key is unsigned. One with a throwaway key carried
+  that key. Android backup excludes the app's data.
+- 92 backend and 112 Flutter tests passed. On an Android emulator with the new API, the app kept its
+  session and showed Space and Map.
+
+Not checked: the image, which only CI builds; any real host, provider, or release key; iOS; and
+physical devices. The open decisions are listed in [Deployment](DEPLOYMENT.md#decisions-before-release).
+
 ## Production authentication foundation
 
 People can register with an email address and password, confirm it with a code, sign in, and reset

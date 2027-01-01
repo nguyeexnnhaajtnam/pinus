@@ -2,6 +2,9 @@ import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
+from time import perf_counter
+from traceback import extract_tb
 from typing import Annotated
 from uuid import uuid4
 
@@ -40,6 +43,7 @@ from app.modules.spaces.router import router as space_router
 from app.modules.spaces.service import SpaceUnavailable
 
 logger = logging.getLogger("uvicorn.error")
+MAX_BODY = 512 * 1024
 
 
 def error(request: Request, status: int, code: str, message: str, headers=None):
@@ -54,6 +58,68 @@ def error(request: Request, status: int, code: str, message: str, headers=None):
         status_code=status,
         headers=headers,
     )
+
+
+def route_template(request: Request) -> str | None:
+    """The route without its values, which can identify people's content."""
+    return getattr(request.scope.get("route"), "path", None)
+
+
+def log_failure(request: Request, exc: Exception) -> None:
+    """Reports where a request failed. An error's text can hold private values.
+
+    An error reporting service would be called from here.
+    """
+    logger.error(
+        json.dumps(
+            {
+                "event": "failure",
+                "request_id": request.state.request_id,
+                "route": route_template(request),
+                "error": type(exc).__name__,
+                "at": [
+                    f"{Path(frame.filename).name}:{frame.lineno}"
+                    for frame in extract_tb(exc.__traceback__)[-8:]
+                ],
+            }
+        )
+    )
+
+
+class BodyLimit:
+    """Refuses bodies larger than any valid request. Files go to storage."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        messages, size = [], 0
+        while True:
+            message = await receive()
+            messages.append(message)
+            size += len(message.get("body", b""))
+            if size > MAX_BODY:
+                response = JSONResponse(
+                    {
+                        "error": {
+                            "code": "body_too_large",
+                            "message": "The request is too large",
+                            "request_id": uuid4().hex,
+                        }
+                    },
+                    status_code=413,
+                    headers={"Connection": "close"},
+                )
+                return await response(scope, receive, send)
+            if not message.get("more_body"):
+                break
+
+        async def replay():
+            return messages.pop(0) if messages else await receive()
+
+        await self.app(scope, replay, send)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -74,7 +140,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await engine.dispose()
 
-    app = FastAPI(title="Pinus", lifespan=lifespan)
+    documented = config.environment != "production"
+    app = FastAPI(
+        title="Pinus",
+        lifespan=lifespan,
+        openapi_url="/openapi.json" if documented else None,
+    )
     app.state.settings = config
     app.state.storage = Storage(config) if config.media_bucket else None
     app.state.dev_credentials = (
@@ -215,23 +286,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(
                 request, 409, "conflict", "Request conflicts with existing data"
             )
+        log_failure(request, exc)
         return error(request, 500, "internal_error", "Internal server error")
 
     @app.middleware("http")
     async def identify_request(request: Request, call_next):
         request.state.request_id = uuid4().hex
+        started = perf_counter()
         try:
             response = await call_next(request)
-        except Exception:  # noqa: BLE001 - sanitize failures at the HTTP boundary
+        except Exception as exc:  # noqa: BLE001 - sanitize failures at the HTTP boundary
+            log_failure(request, exc)
             response = error(request, 500, "internal_error", "Internal server error")
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
         logger.info(
             json.dumps(
                 {
                     "event": "request",
                     "request_id": request.state.request_id,
+                    "method": request.method,
+                    "route": route_template(request),
                     "status": response.status_code,
+                    "ms": round((perf_counter() - started) * 1000),
                 }
             )
         )
@@ -262,4 +340,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return error(request, 503, "database_unavailable", "Service is not ready")
         return {"status": "ready"}
 
+    app.add_middleware(BodyLimit)
     return app

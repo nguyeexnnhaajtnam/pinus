@@ -32,7 +32,8 @@ Run the app with `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000` o
 emulator and start Uvicorn with `--host 0.0.0.0` if the emulator cannot reach the loopback listener.
 Use the host address appropriate to your platform.
 
-See [architecture](docs/ARCHITECTURE.md) and [progress](docs/PROGRESS.md).
+See [architecture](docs/ARCHITECTURE.md), [deployment](docs/DEPLOYMENT.md), and
+[progress](docs/PROGRESS.md).
 
 ## Phase 2 development workflow
 

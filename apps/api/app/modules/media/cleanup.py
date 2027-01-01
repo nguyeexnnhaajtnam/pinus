@@ -58,9 +58,14 @@ async def main() -> int:
         settings.database_url.get_secret_value(), hide_parameters=True
     )
     try:
-        cleaned, failed = await cleanup(
-            async_sessionmaker(engine), storage, now=datetime.now(UTC)
-        )
+        cleaned = failed = 0
+        while True:
+            done, missed = await cleanup(
+                async_sessionmaker(engine), storage, now=datetime.now(UTC)
+            )
+            cleaned, failed = cleaned + done, failed + missed
+            if missed or not done:
+                break
         print(f"Expired upload cleanup: {cleaned} cleaned, {failed} failed")
         return int(failed > 0)
     finally:
