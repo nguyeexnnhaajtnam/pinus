@@ -10,6 +10,7 @@ import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/auth/auth_form.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
 import 'package:pinus_mobile/features/content/memory_media.dart';
+import 'package:pinus_mobile/features/map/place_picker.dart';
 
 Future<bool?> showComposer(
   BuildContext context,
@@ -116,6 +117,28 @@ class _ComposerState extends ConsumerState<_Composer> {
     } catch (error) {
       if (mounted) setState(() => _error = contentError(error));
     }
+  }
+
+  Future<void> _choosePlace() async {
+    FocusScope.of(context).unfocus();
+    final latitude = double.tryParse(_lat.text);
+    final longitude = double.tryParse(_lon.text);
+    final valid =
+        latitude != null &&
+        longitude != null &&
+        latitude.abs() <= 90 &&
+        longitude.abs() <= 180;
+    final point = await pickPlace(
+      context,
+      widget.space,
+      current: valid ? (latitude: latitude, longitude: longitude) : null,
+    );
+    if (point == null || !mounted) return;
+    // Six decimals are about ten centimeters. A map moved past the date line
+    // can report a longitude beyond 180.
+    final wrapped = (point.longitude + 180) % 360 - 180;
+    _lat.text = point.latitude.toStringAsFixed(6);
+    _lon.text = wrapped.toStringAsFixed(6);
   }
 
   Map<String, dynamic>? _location() {
@@ -425,21 +448,33 @@ class _ComposerState extends ConsumerState<_Composer> {
     );
   }
 
-  Widget _addLocation(BuildContext context, bool busy) {
+  Widget _addLocation(BuildContext context, bool busy) => _row(
+    context,
+    icon: Icons.place_outlined,
+    label: 'Add a location',
+    trailing: Icons.add_rounded,
+    onTap: busy ? null : () => setState(() => _locating = true),
+  );
+
+  Widget _row(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required IconData trailing,
+    required VoidCallback? onTap,
+  }) {
     final theme = Theme.of(context);
     return _panel(
       context,
-      onTap: busy ? null : () => setState(() => _locating = true),
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Icon(Icons.place_outlined, color: CherryMilk.accent(context)),
+            Icon(icon, color: CherryMilk.accent(context)),
             const SizedBox(width: 12),
-            Expanded(
-              child: Text('Add a location', style: theme.textTheme.titleMedium),
-            ),
-            Icon(Icons.add_rounded, color: theme.colorScheme.onSurfaceVariant),
+            Expanded(child: Text(label, style: theme.textTheme.titleMedium)),
+            Icon(trailing, color: theme.colorScheme.onSurfaceVariant),
           ],
         ),
       ),
@@ -465,6 +500,14 @@ class _ComposerState extends ConsumerState<_Composer> {
       ),
     );
     return [
+      _row(
+        context,
+        icon: Icons.map_outlined,
+        label: 'Choose on the map',
+        trailing: Icons.chevron_right_rounded,
+        onTap: busy ? null : _choosePlace,
+      ),
+      const SizedBox(height: 12),
       _field(
         context,
         controller: _place,

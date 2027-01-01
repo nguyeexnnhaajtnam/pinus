@@ -23,6 +23,18 @@ Use `http://localhost:8000` for an iOS simulator and `http://10.0.2.2:8000` for 
 
 The authenticated Dio client attaches access tokens only to protected endpoints. Concurrent 401 responses share one refresh operation, persist the rotated pair before retry, and retry each request once. Permanent refresh rejection clears local authentication; transient network failure preserves the stored pair.
 
+## Map tiles
+
+Without configuration the map uses MapLibre's demo tiles, which show countries only. For streets, set both values in the local JSON file:
+
+- `MAP_TILES_URL`: a TileJSON address in the OpenMapTiles schema, for MapTiler `https://api.maptiler.com/tiles/v3/tiles.json?key=YOUR_KEY`.
+- `MAP_GLYPHS_URL`: fonts with `Noto Sans Regular` and `Noto Sans Bold`, for MapTiler `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=YOUR_KEY`.
+- `MAP_ATTRIBUTION`: the credit shown on the map, for MapTiler `© MapTiler © OpenStreetMap contributors`. It defaults to `© OpenStreetMap contributors`.
+
+Keep the key out of Git. It is readable in a built app, so restrict it in the provider's console. Check the provider's plan before release: some also require links in the credit or their logo on the map, which the app does not show yet.
+
+Android builds need JDK 21 or later, and iOS needs 15.5 or later.
+
 ## Social-login setup
 
 - Google: register the existing Android package `com.pinus.pinus_mobile` and iOS bundle `com.pinus.pinusMobile` in the provider console. Pass the Web OAuth client ID as `GOOGLE_SERVER_CLIENT_ID`; the backend must list that same value in `PINUS_GOOGLE_AUDIENCES`. Keep downloaded platform configuration and provider credentials out of Git.

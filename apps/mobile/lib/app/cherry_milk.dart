@@ -115,6 +115,31 @@ abstract final class CherryMilk {
   static const onAvatar = Colors.white;
   static const avatarFill = [Color(0xFFC04E6E), Color(0xFF933A5A)];
 
+  /// The map, quiet enough for photos to stand out on it.
+  static MapColors map(Brightness brightness) => brightness == Brightness.dark
+      ? const MapColors(
+          land: Color(0xFF271B29),
+          green: Color(0xFF2A2933),
+          built: Color(0xFF322432),
+          water: Color(0xFF120A1A),
+          road: Color(0xFF473546),
+          mainRoad: Color(0xFF634A5B),
+          border: Color(0xFF6E5563),
+          label: Color(0xFFCDB8BF),
+          halo: Color(0xFF271B29),
+        )
+      : const MapColors(
+          land: Color(0xFFFBF1EE),
+          green: Color(0xFFEDEEDF),
+          built: Color(0xFFF3E6E2),
+          water: Color(0xFFD5E2E8),
+          road: Color(0xFFFFFFFF),
+          mainRoad: Color(0xFFF3D5D3),
+          border: Color(0xFFC9AEB0),
+          label: Color(0xFF6B565B),
+          halo: Color(0xFFFBF1EE),
+        );
+
   /// Cards on the violet or milk page.
   static Color panel(BuildContext context) {
     final theme = Theme.of(context);
@@ -340,4 +365,28 @@ abstract final class CherryMilk {
       ),
     );
   }
+}
+
+/// What the map's ground, roads, borders, and labels are drawn in.
+class MapColors {
+  const MapColors({
+    required this.land,
+    required this.green,
+    required this.built,
+    required this.water,
+    required this.road,
+    required this.mainRoad,
+    required this.border,
+    required this.label,
+    required this.halo,
+  });
+  final Color land;
+  final Color green;
+  final Color built;
+  final Color water;
+  final Color road;
+  final Color mainRoad;
+  final Color border;
+  final Color label;
+  final Color halo;
 }

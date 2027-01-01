@@ -16,7 +16,15 @@ secure token storage, refresh coordination, and diagnostic screen are reusable. 
 screen currently exercises the API health contract. The primary destinations are Map and Space,
 with composition available globally. Both read the same memory records and reload when
 `contentRevisionProvider` changes. `app/home_screen.dart` chooses between sign-in, onboarding, and
-the two views. Map currently lists its markers. MapLibre and MapTiler will render it in strict 2D.
+the two views. Map draws its markers with MapLibre in strict 2D.
+
+The map is one native view behind `PinMap` (`features/map/pin_map.dart`), which tests replace
+through `pinMapRendererProvider`. Markers are one clustered GeoJSON source drawn by symbol layers.
+Up to 64 thumbnails, only for pins on screen, are kept as map images, and the source is rewritten
+only when markers or thumbnails change. `map_style.dart` builds the light and dark styles from the
+palette. `MAP_TILES_URL` and `MAP_GLYPHS_URL` select street tiles in the OpenMapTiles schema; without
+them the app uses MapLibre's public demo tiles, which have countries only. The tile provider sees
+which areas are viewed, but never memories, photos, or accounts.
 
 `apps/api` is the FastAPI service, with one package per feature in `app/modules`. PostgreSQL is the
 system of record and private S3-compatible storage holds binaries. Onyx is a post-MVP decision.

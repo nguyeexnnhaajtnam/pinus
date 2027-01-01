@@ -6,10 +6,20 @@ class AppConfig {
     required this.apiBaseUrl,
     this.googleServerClientId,
     this.appleSignInEnabled = false,
+    this.mapTiles,
+    this.mapAttribution = 'MapLibre, Natural Earth',
   });
   final Uri apiBaseUrl;
   final String? googleServerClientId;
   final bool appleSignInEnabled;
+
+  /// Street map tiles in the OpenMapTiles schema, with the fonts for their
+  /// labels. Without them the map shows MapLibre's demo tiles, which have only
+  /// countries.
+  final ({String tiles, String glyphs})? mapTiles;
+
+  /// Who made the map, shown on it as tile licenses require.
+  final String mapAttribution;
 
   factory AppConfig.fromEnvironment() => AppConfig.fromRaw(
     const String.fromEnvironment('API_BASE_URL'),
@@ -17,12 +27,18 @@ class AppConfig {
       'GOOGLE_SERVER_CLIENT_ID',
     ),
     appleSignInEnabled: const bool.fromEnvironment('ENABLE_APPLE_SIGN_IN'),
+    mapTilesUrl: const String.fromEnvironment('MAP_TILES_URL'),
+    mapGlyphsUrl: const String.fromEnvironment('MAP_GLYPHS_URL'),
+    mapAttribution: const String.fromEnvironment('MAP_ATTRIBUTION'),
   );
 
   factory AppConfig.fromRaw(
     String rawUrl, {
     String? googleServerClientId,
     bool appleSignInEnabled = false,
+    String mapTilesUrl = '',
+    String mapGlyphsUrl = '',
+    String mapAttribution = '',
     bool requireHttps = kReleaseMode,
   }) {
     if (rawUrl.trim().isEmpty) {
@@ -40,6 +56,21 @@ class AppConfig {
     if (requireHttps && uri.scheme != 'https') {
       throw const FormatException('API_BASE_URL must use HTTPS in release');
     }
+    final tiles = mapTilesUrl.trim();
+    final glyphs = mapGlyphsUrl.trim();
+    if (tiles.isNotEmpty || glyphs.isNotEmpty) {
+      if (!tiles.startsWith('https://') || !glyphs.startsWith('https://')) {
+        throw const FormatException(
+          'MAP_TILES_URL and MAP_GLYPHS_URL must both be HTTPS URLs',
+        );
+      }
+      if (!glyphs.contains('{fontstack}') || !glyphs.contains('{range}')) {
+        throw const FormatException(
+          'MAP_GLYPHS_URL must contain {fontstack} and {range}',
+        );
+      }
+    }
+    final attribution = mapAttribution.trim();
     final googleId = googleServerClientId?.trim();
     return AppConfig(
       apiBaseUrl: uri,
@@ -47,6 +78,12 @@ class AppConfig {
           ? null
           : googleId,
       appleSignInEnabled: appleSignInEnabled,
+      mapTiles: tiles.isEmpty ? null : (tiles: tiles, glyphs: glyphs),
+      mapAttribution: tiles.isEmpty
+          ? 'MapLibre, Natural Earth'
+          : attribution.isEmpty
+          ? '© OpenStreetMap contributors'
+          : attribution,
     );
   }
 }

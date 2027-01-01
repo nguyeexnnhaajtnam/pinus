@@ -24,4 +24,30 @@ void main() {
   test('rejects malformed API URL', () {
     expect(() => AppConfig.fromRaw('localhost:3000'), throwsFormatException);
   });
+
+  test('map tiles are optional and need both addresses over HTTPS', () {
+    AppConfig config(String tiles, String glyphs) => AppConfig.fromRaw(
+      'http://localhost:3000',
+      mapTilesUrl: tiles,
+      mapGlyphsUrl: glyphs,
+    );
+    const glyphs = 'https://tiles.test/{fontstack}/{range}.pbf';
+    expect(config('', '').mapTiles, isNull);
+    expect(config('', '').mapAttribution, contains('Natural Earth'));
+    expect(
+      config('https://tiles.test/t.json', glyphs).mapAttribution,
+      contains('OpenStreetMap'),
+    );
+    expect(config('https://tiles.test/t.json', glyphs).mapTiles, (
+      tiles: 'https://tiles.test/t.json',
+      glyphs: glyphs,
+    ));
+    for (final (tiles, glyphs) in [
+      ('https://tiles.test/t.json', ''),
+      ('http://tiles.test/t.json', glyphs),
+      ('https://tiles.test/t.json', 'https://tiles.test/fonts'),
+    ]) {
+      expect(() => config(tiles, glyphs), throwsFormatException);
+    }
+  });
 }

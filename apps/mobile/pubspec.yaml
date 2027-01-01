@@ -44,6 +44,7 @@ dependencies:
   file_selector: ^1.1.0
   video_player: ^2.14.1
   share_plus: ^13.3.1
+  maplibre_gl: ^0.28.2
 
 dev_dependencies:
   flutter_test:

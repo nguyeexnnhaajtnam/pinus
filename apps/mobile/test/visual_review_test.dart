@@ -243,6 +243,8 @@ void main() {
         await open(_filled(imageRoot));
         await capture('04-space');
         await tap(find.text('Map'));
+        await tap(find.byTooltip('Show as a list'));
+        await capture('05-map-list');
         await tap(find.text('Tuyen Lam Lake, Da Lat').hitTestable());
         await capture('05-map-shell');
         await tap(find.text('Open memory'));

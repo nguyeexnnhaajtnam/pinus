@@ -106,6 +106,23 @@ Styles are superseded by
 - Tokens in the tests are signed with local keys. Sign-in with a real Google or Apple account
   still needs OAuth client IDs and a device check.
 
+## Phase 5: map
+
+Map now draws saved places with MapLibre: photo and location pins, native groups with counts, a
+preview card, a list of all places, and light and dark styles. A new memory can take its location
+from the map. The camera and selection stay when switching views and after saving.
+
+- `dart analyze` reported no issues and 106 Flutter tests passed. The map itself is a native view,
+  so tests replace it with a fake.
+- On an Android emulator with the live API and made-up places, in both themes: groups opening on
+  tap, several memories at one place, pin selection, the list, choosing a place and saving it,
+  switching views, and restarting without a network, with tiles that were already stored.
+- The street style was checked with OpenFreeMap tiles in development only. The default is
+  MapLibre's demo tiles, which show countries without streets. A tile provider is still to be chosen.
+
+Not checked: iPhone, which now needs iOS 15.5; physical devices; pinch zoom; large collections;
+and a failed refresh over the map.
+
 ## Phase 4: mobile UI in Cherry Milk
 
 The app now has Map and Space destinations, a global compose action, and separate sign-in,
@@ -125,8 +142,6 @@ onboarding, memory details, invitation, and settings screens. Colors are defined
   [Emulator captures](design/cherry-milk/android-emulator) show it. The second member and the
   photos were added through the API, so the photo picker was not exercised.
 
-Map is a shell. It lists the markers returned by `GET /map` with selection and a preview, and
-states that the map is unavailable. MapLibre, clustering, and choosing a location on a map remain.
 A physical-device walkthrough and performance measurements remain unverified.
 
 ## Phase 3

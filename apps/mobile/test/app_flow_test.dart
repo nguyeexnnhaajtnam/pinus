@@ -36,6 +36,10 @@ void main() {
 
       await tester.tap(find.text('Map'));
       await tester.pumpAndSettle();
+      await _accessible(tester);
+      await tester.tap(find.byTooltip('Show as a list'));
+      await tester.pumpAndSettle();
+      await _accessible(tester);
       await tester.tap(find.text('Da Lat'));
       await tester.pumpAndSettle();
       await _accessible(tester);

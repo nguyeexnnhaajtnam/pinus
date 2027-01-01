@@ -38,7 +38,9 @@ the backend supplies an active Space ID. A successful user-initiated acceptance 
 selection can show the two squircle avatars before Home. Reduced-motion users enter immediately.
 Ordinary session restoration skips this effect. Settings contains the mutual unpair workflow.
 
-Home has Map and Space destinations only. The create action remains separate. The existing
-Map shell presents saved places in 2D pending Phase 4 mapping work. Navigation
+Home has Map and Space destinations only. The create action remains separate. Map is
+a flat, muted map on which photos stand out: pins are framed squircles, the selected pin has the
+cherry frame, and nearby pins join into a numbered group. The list button offers the same places
+without the map, which is also the way in for screen readers. Navigation
 follows the Material 3 Expressive floating toolbar: a pill with a tinted selected tab, and the squircle
 create button beside it. iOS uses the same bar until native Liquid Glass is built and verified.

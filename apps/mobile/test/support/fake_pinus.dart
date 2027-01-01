@@ -15,6 +15,7 @@ import 'package:pinus_mobile/core/network/dio_provider.dart';
 import 'package:pinus_mobile/core/share.dart';
 import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
 import 'package:pinus_mobile/features/auth/development_sign_in.dart';
+import 'package:pinus_mobile/features/map/pin_map.dart';
 
 /// Answers the Pinus HTTP contract from memory.
 class FakePinus implements HttpClientAdapter {
@@ -243,6 +244,9 @@ Widget pinusApp(
       ),
       dioProvider.overrideWithValue(dio),
       authenticatedDioProvider.overrideWithValue(dio),
+      pinMapRendererProvider.overrideWithValue(
+        (_) => const SizedBox.expand(key: Key('map')),
+      ),
       developmentSignInProvider.overrideWithValue(developmentSignIn),
       if (social != null)
         socialLoginControllerProvider.overrideWith(

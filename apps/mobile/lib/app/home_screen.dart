@@ -124,6 +124,9 @@ class _Shell extends StatefulWidget {
 class _ShellState extends State<_Shell> {
   int _index = 1;
 
+  /// The map starts when it is first opened.
+  bool _mapOpened = false;
+
   @override
   Widget build(BuildContext context) => Theme(
     data: CherryMilk.authentication(Theme.of(context)),
@@ -149,13 +152,23 @@ class _ShellState extends State<_Shell> {
         body: IndexedStack(
           index: _index,
           children: [
-            SafeArea(top: false, child: MapView(widget.space.id)),
+            if (_mapOpened)
+              SafeArea(
+                top: false,
+                bottom: false,
+                child: MapView(widget.space.id),
+              )
+            else
+              const SizedBox.shrink(),
             SpaceView(widget.space),
           ],
         ),
         bottomNavigationBar: ShellNavigation(
           index: _index,
-          onSelected: (index) => setState(() => _index = index),
+          onSelected: (index) => setState(() {
+            _index = index;
+            _mapOpened |= index == 0;
+          }),
           onCreate: () => showComposer(context, widget.space.id),
         ),
       ),
