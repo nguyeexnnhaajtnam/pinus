@@ -171,7 +171,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           onPressed: () => made == null
               ? run(() async {
                   await _api.delete<void>('/pairing/invitations/$id');
-                  await _invite();
+                  try {
+                    await _invite();
+                  } catch (_) {
+                    // The old code is gone, so stop showing it as waiting.
+                    await _reload();
+                    rethrow;
+                  }
                 })
               : _copy(made.code),
         ),

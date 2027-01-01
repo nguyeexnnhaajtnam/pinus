@@ -38,6 +38,7 @@ class FakePinus implements HttpClientAdapter {
   Duration pairingDelay = Duration.zero;
   bool unpairRequested = false;
   Map<String, dynamic>? invitation;
+  bool invitationsLimited = false;
   String imageRoot = 'http://127.0.0.1:1';
   final items = <Map<String, dynamic>>[];
   final requests = <String>[];
@@ -127,9 +128,8 @@ class FakePinus implements HttpClientAdapter {
             )
           : _json({}, 401);
     }
-    if (options.method == 'POST' && path == '/spaces') hasSpace = true;
-    if (last == 'leave') hasSpace = false;
     if (options.method == 'POST' && last == 'invitations') {
+      if (invitationsLimited) return _json({}, 429);
       invitation = {
         'id': 'invite',
         'token': 'one-time-code',

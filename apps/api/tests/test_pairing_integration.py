@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_phase2_integration import actors, database
@@ -132,6 +132,48 @@ def test_invitation_races_revocation_and_expiry(running_api):
     assert sorted(response.status_code for response in results) == [200, 409]
     assert api.get("/pairing/current", headers=b).json()["state"] == "ACTIVE"
     assert accept(api, b, issue(api, d)).status_code == 409
+
+
+def test_invitations_are_limited_per_person(running_api):
+    api, _ = running_api
+    (a_id, a, _), (_, b, _) = actors(running_api, 2)
+
+    def revoke(invite):
+        url = f"/pairing/invitations/{invite['id']}"
+        assert api.delete(url, headers=a).status_code == 204
+
+    for _ in range(4):
+        revoke(issue(api, a))
+    # Two requests for the last invitation cannot both get one.
+    with ThreadPoolExecutor(2) as pool:
+        replies = list(
+            pool.map(lambda _: api.post("/pairing/invitations", headers=a), range(2))
+        )
+    assert sorted(reply.status_code for reply in replies) == [201, 409]
+    revoke(next(reply.json() for reply in replies if reply.status_code == 201))
+    limited = api.post("/pairing/invitations", headers=a)
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "invitation_rate_limited"
+    assert 0 < int(limited.headers["Retry-After"]) <= 900
+    issue(api, b)
+
+    async def age(db):
+        async with db.begin():
+            oldest = (
+                select(PairInvitation.id)
+                .where(PairInvitation.inviter_id == UUID(str(a_id)))
+                .order_by(PairInvitation.expires_at)
+                .limit(1)
+            )
+            await db.execute(
+                update(PairInvitation)
+                .where(PairInvitation.id == oldest.scalar_subquery())
+                .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+            )
+
+    database(age)
+    revoke(issue(api, a))
+    assert api.post("/pairing/invitations", headers=a).status_code == 429
 
 
 def active_pair(one, two, **values):

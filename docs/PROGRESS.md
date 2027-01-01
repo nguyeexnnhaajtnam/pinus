@@ -29,6 +29,8 @@ The approved welcome screen replaces the earlier sign-in screen. Revision `0006`
 - Revision `0007` makes PostgreSQL reject a second active pairing for a person. It was applied to an
   empty database, downgraded, and applied again, and it refused a database that already had such
   pairings without changing it. The backend run passed 84 tests and skipped 8.
+- Each person can make five pairing invitations in 15 minutes. After that the API returns 429 and the
+  app asks them to wait. 85 backend and 98 Flutter tests passed.
 - A release build with `PINUS_DEV_SIGN_IN=true` contains no development sign-in text or endpoint.
 
 Real Google and Apple sign-in, email delivery through a provider, iOS, and a release signing key

@@ -31,7 +31,11 @@ from app.modules.media.router import router as media_router
 from app.modules.media.service import UploadLimit
 from app.modules.media.storage import InvalidMedia, Storage, StorageUnavailable
 from app.modules.pairing.router import router as pairing_router
-from app.modules.pairing.service import EntitlementRequired, PairingConflict
+from app.modules.pairing.service import (
+    EntitlementRequired,
+    InvitationRateLimited,
+    PairingConflict,
+)
 from app.modules.spaces.router import router as space_router
 from app.modules.spaces.service import SpaceUnavailable
 
@@ -103,6 +107,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             409,
             "pairing_conflict",
             "Pairing state changed or action is unavailable",
+        )
+
+    @app.exception_handler(InvitationRateLimited)
+    async def invitation_limited(request: Request, exc: InvitationRateLimited):
+        return error(
+            request,
+            429,
+            "invitation_rate_limited",
+            "Too many invitations were made",
+            {"Retry-After": str(exc.retry_after)},
         )
 
     @app.exception_handler(EntitlementRequired)

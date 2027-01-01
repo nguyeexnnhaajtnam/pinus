@@ -10,7 +10,7 @@ a mutual unpair closes one.
 | Endpoint | Result |
 |---|---|
 | `GET /pairing/current` | Current pairing, outgoing invitation metadata, or unpaired status |
-| `POST /pairing/invitations` | Single-use independent invitation and one-time raw token |
+| `POST /pairing/invitations` | Single-use independent invitation and one-time raw token. Returns 429 with `Retry-After` after five in 15 minutes. |
 | `POST /pairing/invitations/accept` | Accept token and return active Space or selection state |
 | `DELETE /pairing/invitations/{id}` | Revoke an owned pending invitation |
 | `GET /pairing/{id}/history` | Eligible historical Space IDs visible to the exact pair during selection |

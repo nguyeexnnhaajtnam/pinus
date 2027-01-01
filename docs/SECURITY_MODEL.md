@@ -46,9 +46,9 @@ Requests that have already passed authentication may finish.
 
 Invitations expire after 15 minutes. The hash is unique, acceptance is single-use, and
 revocation and acceptance serialize through locks on the users. Each person has at most one pending
-invitation. How often a person can revoke and issue again is not limited yet. Development login and token verification rely on high-entropy inputs
-and an isolated environment. A production edge abuse policy remains part of the provider
-integration. Tokens are sent in request bodies or bearer headers. Use `--no-access-log` for
+invitation and can make five in 15 minutes, including revoked ones. Development login and token
+verification rely on high-entropy inputs and an isolated environment. A production edge abuse policy
+remains part of the provider integration. Tokens are sent in request bodies or bearer headers. Use `--no-access-log` for
 the local Uvicorn process. Structured application logs contain request IDs and status only.
 
 Unpairing marks the Space as deleted and closes both memberships while retaining stored records.

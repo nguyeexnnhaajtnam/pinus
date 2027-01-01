@@ -209,6 +209,24 @@ void main() {
     expect(find.text('Waiting for your partner'), findsOneWidget);
   });
 
+  testWidgets('reaching the invitation limit is explained', (tester) async {
+    _phone(tester);
+    final api = FakePinus(hasSpace: false)
+      ..invitation = {'id': 'i', 'expires_at': '2026-12-29T14:30:00'}
+      ..invitationsLimited = true;
+    await tester.pumpWidget(pinusApp(api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy a new code'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Too many attempts. Wait a few minutes and try again.'),
+      findsOneWidget,
+    );
+    // The old code was revoked, so nothing is waiting any more.
+    expect(find.text('Waiting for your partner'), findsNothing);
+    expect(find.text('Copy invite code'), findsOneWidget);
+  });
+
   testWidgets('deleting a memory updates both views', (tester) async {
     _phone(tester);
     final api = FakePinus()

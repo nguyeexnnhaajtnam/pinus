@@ -1,13 +1,22 @@
 from datetime import UTC, datetime, timedelta
+from math import ceil
 from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 
 from app.modules.auth.service import token_hash
 from app.modules.pairing.models import Pairing, PairInvitation
 from app.modules.spaces.models import Membership, Space, User
 from app.modules.spaces.service import SpaceUnavailable, lock_member_space
+
+INVITE_LIFETIME = timedelta(minutes=15)
+INVITE_LIMIT = 5
+
+
+class InvitationRateLimited(Exception):
+    def __init__(self, retry_after: int):
+        self.retry_after = retry_after
 
 
 class PairingConflict(Exception):
@@ -52,11 +61,24 @@ async def issue(db, actor):
         await lock_users(db, actor)
         if await current(db, actor) or await pending_invite(db, actor):
             raise PairingConflict
+        now = datetime.now(UTC)
+        # An invitation expires one lifetime after it was made, so the unexpired
+        # ones, revoked or not, are those made within the last lifetime.
+        recent, oldest = (
+            await db.execute(
+                select(func.count(), func.min(PairInvitation.expires_at)).where(
+                    PairInvitation.inviter_id == actor,
+                    PairInvitation.expires_at > now,
+                )
+            )
+        ).one()
+        if recent >= INVITE_LIMIT:
+            raise InvitationRateLimited(ceil((oldest - now).total_seconds()))
         token = token_urlsafe(32)
         row = PairInvitation(
             inviter_id=actor,
             token_hash=token_hash(token),
-            expires_at=datetime.now(UTC) + timedelta(minutes=15),
+            expires_at=now + INVITE_LIFETIME,
         )
         db.add(row)
         await db.flush()
