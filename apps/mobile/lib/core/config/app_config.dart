@@ -1,22 +1,28 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// The public OpenFreeMap tiles, which need no account or key.
+const _openFreeMap = (
+  tiles: 'https://tiles.openfreemap.org/planet',
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+);
+const _openFreeMapCredit = 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
+
 class AppConfig {
   const AppConfig({
     required this.apiBaseUrl,
     this.googleServerClientId,
     this.appleSignInEnabled = false,
-    this.mapTiles,
-    this.mapAttribution = 'MapLibre, Natural Earth',
+    this.mapTiles = _openFreeMap,
+    this.mapAttribution = _openFreeMapCredit,
   });
   final Uri apiBaseUrl;
   final String? googleServerClientId;
   final bool appleSignInEnabled;
 
   /// Street map tiles in the OpenMapTiles schema, with the fonts for their
-  /// labels. Without them the map shows MapLibre's demo tiles, which have only
-  /// countries.
-  final ({String tiles, String glyphs})? mapTiles;
+  /// labels.
+  final ({String tiles, String glyphs}) mapTiles;
 
   /// Who made the map, shown on it as tile licenses require.
   final String mapAttribution;
@@ -78,9 +84,9 @@ class AppConfig {
           ? null
           : googleId,
       appleSignInEnabled: appleSignInEnabled,
-      mapTiles: tiles.isEmpty ? null : (tiles: tiles, glyphs: glyphs),
+      mapTiles: tiles.isEmpty ? _openFreeMap : (tiles: tiles, glyphs: glyphs),
       mapAttribution: tiles.isEmpty
-          ? 'MapLibre, Natural Earth'
+          ? _openFreeMapCredit
           : attribution.isEmpty
           ? '© OpenStreetMap contributors'
           : attribution,

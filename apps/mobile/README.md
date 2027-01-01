@@ -25,13 +25,15 @@ The authenticated Dio client attaches access tokens only to protected endpoints.
 
 ## Map tiles
 
-Without configuration the map uses MapLibre's demo tiles, which show countries only. For streets, set both values in the local JSON file:
+The map uses the public [OpenFreeMap](https://openfreemap.org) tiles, which need no account or key and come without a service guarantee. To use another provider, set these values in the local JSON file:
 
 - `MAP_TILES_URL`: a TileJSON address in the OpenMapTiles schema, for MapTiler `https://api.maptiler.com/tiles/v3/tiles.json?key=YOUR_KEY`.
 - `MAP_GLYPHS_URL`: fonts with `Noto Sans Regular` and `Noto Sans Bold`, for MapTiler `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=YOUR_KEY`.
 - `MAP_ATTRIBUTION`: the credit shown on the map, for MapTiler `© MapTiler © OpenStreetMap contributors`. It defaults to `© OpenStreetMap contributors`.
 
 Keep the key out of Git. It is readable in a built app, so restrict it in the provider's console. Check the provider's plan before release: some also require links in the credit or their logo on the map, which the app does not show yet.
+
+The app asks for the location when the map is first opened. The position is used only while the app is open, and is never sent to the Pinus API unless it is saved as the place of a memory.
 
 Android builds need JDK 21 or later, and iOS needs 15.5 or later.
 

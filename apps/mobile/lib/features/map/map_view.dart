@@ -6,6 +6,8 @@ import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
 import 'package:pinus_mobile/features/content/memory_media.dart';
 import 'package:pinus_mobile/features/content/memory_screen.dart';
+import 'package:pinus_mobile/core/device_location.dart';
+import 'package:pinus_mobile/features/map/locate_button.dart';
 import 'package:pinus_mobile/features/map/pin_map.dart';
 
 final markersProvider = FutureProvider.autoDispose
@@ -35,8 +37,11 @@ List<MapPin> mapPins(List<Map<String, dynamic>> markers) => [
 /// The Map destination: every memory with a location, as a pin. The same
 /// places are also offered as a list, which screen readers can use.
 class MapView extends ConsumerStatefulWidget {
-  const MapView(this.space, {super.key});
+  const MapView(this.space, {super.key, this.active = true});
   final String space;
+
+  /// False while another view is showing, which stops following the person.
+  final bool active;
 
   @override
   ConsumerState<MapView> createState() => _MapViewState();
@@ -44,6 +49,33 @@ class MapView extends ConsumerStatefulWidget {
 
 class _MapViewState extends ConsumerState<MapView> {
   String? _selected;
+  MapFocus? _focus;
+
+  @override
+  void initState() {
+    super.initState();
+    _askOnce();
+  }
+
+  /// Asks for the location when the map is first opened, and starts there
+  /// unless something on the map was chosen in the meantime.
+  Future<void> _askOnce() async {
+    final device = ref.read(deviceLocationProvider);
+    final location = ref.read(locationAllowedProvider.notifier);
+    try {
+      if (!await device.shouldAsk() && !await device.allowed()) return;
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
+    final (_, point) = await location.locate();
+    if (point != null && mounted && _focus == null && _selected == null) {
+      _goTo(point);
+    }
+  }
+
+  void _goTo(MapPoint point) =>
+      setState(() => _focus = (at: point, number: (_focus?.number ?? 0) + 1));
 
   @override
   Widget build(BuildContext context) {
@@ -65,15 +97,7 @@ class _MapViewState extends ConsumerState<MapView> {
           onRetry: retry,
         ),
       ),
-      data: (markers) => markers.isEmpty
-          ? _status(
-              const StatusView(
-                icon: Icons.place_outlined,
-                title: 'No places yet',
-                message: 'Memories with a location will appear here.',
-              ),
-            )
-          : _places(markers, places.hasError ? retry : null),
+      data: (markers) => _places(markers, places.hasError ? retry : null),
     );
   }
 
@@ -98,6 +122,8 @@ class _MapViewState extends ConsumerState<MapView> {
               for (final pin in pins)
                 (latitude: pin.latitude, longitude: pin.longitude),
             ],
+            focus: _focus,
+            showPerson: widget.active && ref.watch(locationAllowedProvider),
             selected: selected?['id'] as String?,
             bottom: bottom,
             onSelected: _select,
@@ -110,13 +136,21 @@ class _MapViewState extends ConsumerState<MapView> {
         Positioned(
           top: 12,
           right: 16,
-          child: _floating(
-            const CircleBorder(),
-            IconButton(
-              tooltip: 'Show as a list',
-              onPressed: () => _list('Places', markers),
-              icon: const Icon(Icons.format_list_bulleted_rounded),
-            ),
+          child: Column(
+            children: [
+              if (markers.isNotEmpty) ...[
+                MapSurface(
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'Show as a list',
+                    onPressed: () => _list('Places', markers),
+                    icon: const Icon(Icons.format_list_bulleted_rounded),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              LocateButton(onLocated: _goTo),
+            ],
           ),
         ),
         Positioned(
@@ -127,9 +161,9 @@ class _MapViewState extends ConsumerState<MapView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (retry != null)
-                _floating(
-                  const StadiumBorder(),
-                  Padding(
+                MapSurface(
+                  shape: const StadiumBorder(),
+                  child: Padding(
                     padding: const EdgeInsets.only(left: 20, right: 8),
                     child: Row(
                       children: [
@@ -141,6 +175,23 @@ class _MapViewState extends ConsumerState<MapView> {
                           child: const Text('Retry'),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+              if (markers.isEmpty)
+                MapSurface(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: const ListTile(
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
+                    leading: Icon(Icons.place_outlined),
+                    title: Text('No places yet'),
+                    subtitle: Text(
+                      'Memories with a location will appear here.',
                     ),
                   ),
                 ),
@@ -156,19 +207,6 @@ class _MapViewState extends ConsumerState<MapView> {
   }
 
   void _select(String? id) => setState(() => _selected = id);
-
-  /// A surface above the map, which needs an opaque ground.
-  Widget _floating(ShapeBorder shape, Widget child) => Material(
-    color: Color.alphaBlend(
-      CherryMilk.panel(context),
-      Theme.of(context).scaffoldBackgroundColor,
-    ),
-    elevation: 4,
-    shadowColor: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.4),
-    shape: shape,
-    clipBehavior: Clip.antiAlias,
-    child: child,
-  );
 
   Widget _thumbnail(Map<String, dynamic> row, double size) {
     final colors = Theme.of(context).colorScheme;
@@ -196,9 +234,9 @@ class _MapViewState extends ConsumerState<MapView> {
   Widget _preview(Map<String, dynamic> row) {
     final theme = Theme.of(context);
     void open() => openMemory(context, widget.space, row['id'] as String);
-    return _floating(
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      Padding(
+    return MapSurface(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [

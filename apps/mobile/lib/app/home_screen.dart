@@ -156,7 +156,7 @@ class _ShellState extends State<_Shell> {
               SafeArea(
                 top: false,
                 bottom: false,
-                child: MapView(widget.space.id),
+                child: MapView(widget.space.id, active: _index == 0),
               )
             else
               const SizedBox.shrink(),

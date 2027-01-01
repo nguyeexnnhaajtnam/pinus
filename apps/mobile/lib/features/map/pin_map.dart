@@ -8,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:pinus_mobile/app/cherry_milk.dart';
 import 'package:pinus_mobile/core/config/app_config.dart';
+import 'package:pinus_mobile/core/device_location.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
 import 'package:pinus_mobile/features/map/map_style.dart';
 import 'package:pinus_mobile/features/map/pin_image.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// One memory on the map, compared by value.
 typedef MapPin = ({
@@ -20,7 +22,8 @@ typedef MapPin = ({
   String? thumbnail,
 });
 
-typedef MapPoint = ({double latitude, double longitude});
+/// A request to show a point. A new number repeats it.
+typedef MapFocus = ({MapPoint at, int number});
 
 /// A flat map that shows [pins], or that only reports where its center is.
 class PinMap extends ConsumerWidget {
@@ -29,6 +32,8 @@ class PinMap extends ConsumerWidget {
     required this.space,
     this.pins = const [],
     this.around = const [],
+    this.focus,
+    this.showPerson = false,
     this.selected,
     this.bottom = 0,
     this.onSelected,
@@ -40,6 +45,10 @@ class PinMap extends ConsumerWidget {
 
   /// The points the map first shows. Empty shows the world.
   final List<MapPoint> around;
+  final MapFocus? focus;
+
+  /// Marks where the person is. Needs the location permission.
+  final bool showPerson;
   final String? selected;
 
   /// How much of the map's lower edge is covered.
@@ -62,26 +71,39 @@ class PinMap extends ConsumerWidget {
       children: [
         Positioned.fill(child: ref.watch(pinMapRendererProvider)(this)),
         Positioned(
-          top: 12,
-          left: 16,
-          right: 80,
+          top: 0,
+          left: 8,
+          right: 72,
           child: Align(
             alignment: Alignment.topLeft,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: colors.land.withValues(alpha: 0.85),
-                  shape: const StadiumBorder(),
+            child: Semantics(
+              link: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => launchUrl(
+                  Uri.parse('https://www.openstreetmap.org/copyright'),
+                  mode: LaunchMode.externalApplication,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  child: Text(
-                    ref.watch(appConfigProvider).mapAttribution,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colors.label,
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: colors.land.withValues(alpha: 0.85),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        ref.watch(appConfigProvider).mapAttribution,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 10,
+                          letterSpacing: 0,
+                          color: colors.label,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -103,6 +125,7 @@ final pinMapRendererProvider = Provider<Widget Function(PinMap)>(
 const _photoSlots = 64;
 const _photoBatch = 8;
 const _maxZoom = 18.0;
+const _closeZoom = 14.0;
 
 class _NativeMap extends ConsumerStatefulWidget {
   const _NativeMap(this.map);
@@ -122,6 +145,7 @@ class _NativeMapState extends ConsumerState<_NativeMap> {
   bool _placed = false;
   bool _filling = false;
   LatLng? _start;
+  MapFocus? _focused;
 
   /// The pin that was last tapped on the map itself.
   String? _tappedId;
@@ -131,8 +155,6 @@ class _NativeMapState extends ConsumerState<_NativeMap> {
   final _failed = <String>{};
 
   PinMap get _map => widget.map;
-  bool get _detailed => ref.read(appConfigProvider).mapTiles != null;
-  double get _closeZoom => _detailed ? 14 : 5;
 
   /// Pixels per logical pixel, for images and the map alike.
   late double _ratio;
@@ -148,6 +170,7 @@ class _NativeMapState extends ConsumerState<_NativeMap> {
       _run(_updatePins);
     }
     if (old.map.selected != _map.selected) _run(_showSelected);
+    if (old.map.focus != _map.focus) _run(_goToFocus);
   }
 
   /// Runs native map work, which fails when the map closes in the middle.
@@ -312,7 +335,22 @@ class _NativeMapState extends ConsumerState<_NativeMap> {
     }
     await _place();
     if (_stale(style)) return;
+    if (_map.focus != _focused) await _goToFocus();
+    if (_stale(style)) return;
     if (_map.selected != null) await _showSelected();
+  }
+
+  Future<void> _goToFocus() async {
+    final focus = _focused = _map.focus;
+    if (focus == null) return;
+    final zoom = (await _controller!.queryCameraPosition())?.zoom ?? 0;
+    if (!mounted) return;
+    await _controller!.animateCamera(
+      CameraUpdate.newLatLngZoom(
+        LatLng(focus.at.latitude, focus.at.longitude),
+        max(zoom, _closeZoom),
+      ),
+    );
   }
 
   Future<void> _updatePins() async {
@@ -587,6 +625,11 @@ class _NativeMapState extends ConsumerState<_NativeMap> {
         // opens an empty dialog on Android.
         attributionEnabled: false,
         annotationOrder: const [],
+        myLocationEnabled: _map.showPerson,
+        myLocationStyle: MyLocationStyle(
+          fillColor: CherryMilk.accent(context),
+          accuracyColor: CherryMilk.accent(context),
+        ),
         onMapCreated: (controller) => _controller = controller,
         onStyleLoadedCallback: () => _run(_styleLoaded),
         onMapIdle: () => _run(_fillPhotos),

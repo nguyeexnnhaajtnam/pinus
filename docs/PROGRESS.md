@@ -112,13 +112,14 @@ Map now draws saved places with MapLibre: photo and location pins, native groups
 preview card, a list of all places, and light and dark styles. A new memory can take its location
 from the map. The camera and selection stay when switching views and after saving.
 
-- `dart analyze` reported no issues and 106 Flutter tests passed. The map itself is a native view,
+- `dart analyze` reported no issues and 109 Flutter tests passed. The map itself is a native view,
   so tests replace it with a fake.
 - On an Android emulator with the live API and made-up places, in both themes: groups opening on
   tap, several memories at one place, pin selection, the list, choosing a place and saving it,
   switching views, and restarting without a network, with tiles that were already stored.
-- The street style was checked with OpenFreeMap tiles in development only. The default is
-  MapLibre's demo tiles, which show countries without streets. A tile provider is still to be chosen.
+- Tiles come from OpenFreeMap. The map asks for the location when first opened, starts there, and
+  marks the person. The permission dialog, the marker, and choosing the current place were checked on
+  the emulator with its built-in position. Refusal is covered by tests only.
 
 Not checked: iPhone, which now needs iOS 15.5; physical devices; pinch zoom; large collections;
 and a failed refresh over the map.

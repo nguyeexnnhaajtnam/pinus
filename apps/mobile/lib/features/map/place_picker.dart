@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pinus_mobile/app/cherry_milk.dart';
 import 'package:pinus_mobile/app/widgets.dart';
+import 'package:pinus_mobile/core/device_location.dart';
 import 'package:pinus_mobile/features/auth/auth_form.dart';
+import 'package:pinus_mobile/features/map/locate_button.dart';
 import 'package:pinus_mobile/features/map/map_view.dart';
 import 'package:pinus_mobile/features/map/pin_map.dart';
 
-/// Lets the person move the map under a fixed pin. It starts at [current], or
-/// at the newest saved place.
+/// Lets the person move the map under a fixed pin. It starts at [current], where
+/// the person is, or at the newest saved place.
 Future<MapPoint?> pickPlace(
   BuildContext context,
   String space, {
@@ -30,6 +32,26 @@ class _PlacePicker extends ConsumerStatefulWidget {
 
 class _PlacePickerState extends ConsumerState<_PlacePicker> {
   late MapPoint? _point = widget.current;
+  MapFocus? _focus;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.current == null) _startHere();
+  }
+
+  Future<void> _startHere() async {
+    final (_, point) = await ref
+        .read(locationAllowedProvider.notifier)
+        .locate();
+    // By now the map may have been moved by hand.
+    if (mounted && point != null && _point == null) _goTo(point);
+  }
+
+  void _goTo(MapPoint point) => setState(() {
+    _point = point;
+    _focus = (at: point, number: (_focus?.number ?? 0) + 1);
+  });
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -74,7 +96,14 @@ class _PlacePickerState extends ConsumerState<_PlacePicker> {
                         PinMap(
                           space: widget.space,
                           around: [?current ?? newest],
+                          focus: _focus,
+                          showPerson: ref.watch(locationAllowedProvider),
                           onCenter: (point) => setState(() => _point = point),
+                        ),
+                        Positioned(
+                          top: 12,
+                          right: 16,
+                          child: LocateButton(onLocated: _goTo),
                         ),
                         // The tip of the pin, not its middle, marks the place.
                         IgnorePointer(

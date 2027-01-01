@@ -13,5 +13,5 @@ deletion, and retention before introducing any purge workflow for shared content
 
 Phase 4 delivers the mobile UI in the Cherry Milk identity, including the Map shell. Phase 5
 integrates MapLibre with photo pins, clustering, neutral light and dark map styles,
-and cherry accents for selected markers. A street tile
-provider, such as MapTiler, still has to be chosen and configured. Onyx remains post-MVP.
+and cherry accents for selected markers. Tiles come
+from OpenFreeMap. Onyx remains post-MVP.

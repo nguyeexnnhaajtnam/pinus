@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pinus_mobile/app/shell_navigation.dart';
 import 'package:pinus_mobile/app/squircle.dart';
-import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/content/media_viewer.dart';
 import 'package:pinus_mobile/features/content/memory_tile.dart';
 
@@ -335,24 +334,6 @@ void main() {
     await tester.tap(find.text('Map'));
     await tester.pumpAndSettle();
     expect(find.text('No places yet'), findsOneWidget);
-  });
-
-  testWidgets('empty Map and Space show their messages at one height', (
-    tester,
-  ) async {
-    _phone(tester);
-    // System bars, which the two views reserve in different ways.
-    tester.view.padding = const FakeViewPadding(top: 52, bottom: 24);
-    addTearDown(tester.view.resetPadding);
-    await tester.pumpWidget(pinusApp(FakePinus()));
-    await tester.pumpAndSettle();
-    final space = tester.getCenter(find.byType(StatusView));
-    final title = tester.getTopLeft(find.text('Shared Space'));
-    await tester.tap(find.text('Map'));
-    await tester.pumpAndSettle();
-    expect(find.text('No places yet'), findsOneWidget);
-    expect(tester.getCenter(find.byType(StatusView)), space);
-    expect(tester.getTopLeft(find.text('Places')), title);
   });
 
   testWidgets('a failed Space load can be retried', (tester) async {

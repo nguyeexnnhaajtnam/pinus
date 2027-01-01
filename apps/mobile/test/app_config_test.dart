@@ -32,8 +32,11 @@ void main() {
       mapGlyphsUrl: glyphs,
     );
     const glyphs = 'https://tiles.test/{fontstack}/{range}.pbf';
-    expect(config('', '').mapTiles, isNull);
-    expect(config('', '').mapAttribution, contains('Natural Earth'));
+    expect(
+      config('', '').mapTiles.tiles,
+      startsWith('https://tiles.openfreemap'),
+    );
+    expect(config('', '').mapAttribution, contains('OpenFreeMap'));
     expect(
       config('https://tiles.test/t.json', glyphs).mapAttribution,
       contains('OpenStreetMap'),

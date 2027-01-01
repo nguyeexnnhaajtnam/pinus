@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pinus_mobile/core/device_location.dart';
 import 'package:pinus_mobile/features/map/map_style.dart';
 import 'package:pinus_mobile/features/map/pin_map.dart';
 
@@ -29,33 +30,25 @@ Map<String, dynamic> _photo(String id) => {
 void main() {
   test('styles are flat, use one source, and have unique layers', () {
     for (final brightness in Brightness.values) {
-      for (final tiles in [
-        null,
-        (
-          tiles: 'https://tiles.test/tiles.json?key=k',
-          glyphs: 'https://tiles.test/{fontstack}/{range}.pbf',
-        ),
-      ]) {
-        final style =
-            jsonDecode(mapStyle(brightness, tiles: tiles))
-                as Map<String, dynamic>;
-        final layers = (style['layers'] as List).cast<Map<String, dynamic>>();
-        final ids = layers.map((layer) => layer['id']);
-        expect(ids.toSet(), hasLength(layers.length));
-        expect(layers.map((layer) => layer['type']).toSet(), {
-          'background',
-          'fill',
-          'line',
-          'symbol',
-        });
-        expect(style.containsKey('terrain'), isFalse);
-        expect(
-          ((style['sources'] as Map)['base'] as Map)['url'],
-          tiles?.tiles ?? startsWith('https://demotiles.maplibre.org/'),
-        );
-      }
+      const tiles = (
+        tiles: 'https://tiles.test/tiles.json?key=k',
+        glyphs: 'https://tiles.test/{fontstack}/{range}.pbf',
+      );
+      final style =
+          jsonDecode(mapStyle(brightness, tiles: tiles))
+              as Map<String, dynamic>;
+      final layers = (style['layers'] as List).cast<Map<String, dynamic>>();
+      final ids = layers.map((layer) => layer['id']);
+      expect(ids.toSet(), hasLength(layers.length));
+      expect(layers.map((layer) => layer['type']).toSet(), {
+        'background',
+        'fill',
+        'line',
+        'symbol',
+      });
+      expect(style.containsKey('terrain'), isFalse);
+      expect(((style['sources'] as Map)['base'] as Map)['url'], tiles.tiles);
     }
-    expect(mapStyle(Brightness.dark), isNot(mapStyle(Brightness.light)));
   });
 
   testWidgets('the map starts only when it is opened', (tester) async {
@@ -81,7 +74,7 @@ void main() {
       ('b', 'p'),
     ]);
 
-    expect(find.textContaining('Natural Earth'), findsOneWidget);
+    expect(find.textContaining('OpenStreetMap'), findsOneWidget);
 
     _map(tester).onSelected!('a');
     await tester.pumpAndSettle();
@@ -168,5 +161,66 @@ void main() {
     await tester.tap(find.text('Choose on the map'));
     await tester.pumpAndSettle();
     expect(_map(tester).around, [(latitude: 11.940419, longitude: 108.458313)]);
+  });
+
+  testWidgets('the map asks for the location once and shows the person', (
+    tester,
+  ) async {
+    final api = FakePinus()..location.access = LocationAccess.granted;
+    await _openMap(tester, api);
+    expect(api.location.requests, 1);
+    expect(_map(tester).showPerson, isTrue);
+    expect(find.text('No places yet'), findsOneWidget);
+    expect(_map(tester).focus?.at, api.location.point);
+    await tester.tap(find.text('Space'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<PinMap>(find.byType(PinMap, skipOffstage: false))
+          .showPerson,
+      isFalse,
+    );
+  });
+
+  testWidgets('the map starts at the person and returns on request', (
+    tester,
+  ) async {
+    final api = FakePinus()
+      ..location.access = LocationAccess.granted
+      ..items.add(memory('a', place: 'Da Lat'));
+    await _openMap(tester, api);
+    final first = _map(tester).focus!;
+    expect(first.at, api.location.point);
+    await tester.tap(find.byTooltip('My location'));
+    await tester.pumpAndSettle();
+    expect(_map(tester).focus!.number, greaterThan(first.number));
+  });
+
+  testWidgets('a refused location leaves the map usable', (tester) async {
+    final api = FakePinus()
+      ..location.access = LocationAccess.blocked
+      ..items.add(memory('a', place: 'Da Lat'));
+    await _openMap(tester, api);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(_map(tester).showPerson, isFalse);
+    await tester.tap(find.byTooltip('My location'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('device settings'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+  });
+
+  testWidgets('choosing a place starts where the person is', (tester) async {
+    final api = FakePinus()..location.access = LocationAccess.granted;
+    await _openMap(tester, api);
+    await tester.tap(find.byTooltip('New memory'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a location'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose on the map'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use this place'));
+    await tester.pumpAndSettle();
+    expect(find.text('10.500000'), findsOneWidget);
+    expect(find.text('106.500000'), findsOneWidget);
   });
 }

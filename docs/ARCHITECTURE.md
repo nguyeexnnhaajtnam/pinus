@@ -22,8 +22,9 @@ The map is one native view behind `PinMap` (`features/map/pin_map.dart`), which 
 through `pinMapRendererProvider`. Markers are one clustered GeoJSON source drawn by symbol layers.
 Up to 64 thumbnails, only for pins on screen, are kept as map images, and the source is rewritten
 only when markers or thumbnails change. `map_style.dart` builds the light and dark styles from the
-palette. `MAP_TILES_URL` and `MAP_GLYPHS_URL` select street tiles in the OpenMapTiles schema; without
-them the app uses MapLibre's public demo tiles, which have countries only. The tile provider sees
+palette. Tiles come from OpenFreeMap unless `MAP_TILES_URL` and `MAP_GLYPHS_URL` select another
+source in the OpenMapTiles schema. `core/device_location.dart` reads the device's position while the
+app is open. It is never stored, sent to the API, or shown to the partner. The tile provider sees
 which areas are viewed, but never memories, photos, or accounts.
 
 `apps/api` is the FastAPI service, with one package per feature in `app/modules`. PostgreSQL is the

@@ -11,11 +11,43 @@ import 'package:pinus_mobile/core/auth/auth_controller.dart';
 import 'package:pinus_mobile/core/auth/secure_token_storage.dart';
 import 'package:pinus_mobile/core/auth/token_pair.dart';
 import 'package:pinus_mobile/core/config/app_config.dart';
+import 'package:pinus_mobile/core/device_location.dart';
 import 'package:pinus_mobile/core/network/dio_provider.dart';
 import 'package:pinus_mobile/core/share.dart';
 import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
 import 'package:pinus_mobile/features/auth/development_sign_in.dart';
 import 'package:pinus_mobile/features/map/pin_map.dart';
+
+/// Refuses the location unless a test allows it.
+class FakeLocation implements DeviceLocation {
+  LocationAccess access = LocationAccess.denied;
+  bool asked = false;
+  int requests = 0;
+  MapPoint? point = (latitude: 10.5, longitude: 106.5);
+
+  @override
+  Future<bool> allowed() async =>
+      requests > 0 && access == LocationAccess.granted;
+
+  @override
+  Future<LocationAccess> request() async {
+    requests++;
+    return access;
+  }
+
+  @override
+  Future<bool> shouldAsk() async {
+    final first = !asked;
+    asked = true;
+    return first;
+  }
+
+  @override
+  Future<MapPoint?> current() async => point;
+
+  @override
+  Future<void> openSettings(LocationAccess access) async {}
+}
 
 /// Answers the Pinus HTTP contract from memory.
 class FakePinus implements HttpClientAdapter {
@@ -26,6 +58,7 @@ class FakePinus implements HttpClientAdapter {
   static const devCredential = 'dev-credential';
 
   bool hasSpace;
+  final location = FakeLocation();
   bool offline = false;
 
   /// Answers every sign-in request with this status and error code.
@@ -244,6 +277,7 @@ Widget pinusApp(
       ),
       dioProvider.overrideWithValue(dio),
       authenticatedDioProvider.overrideWithValue(dio),
+      deviceLocationProvider.overrideWithValue(api.location),
       pinMapRendererProvider.overrideWithValue(
         (_) => const SizedBox.expand(key: Key('map')),
       ),

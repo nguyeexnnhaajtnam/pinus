@@ -12,27 +12,20 @@ String mapColor(Color color) =>
 
 /// The flat Pinus map as a MapLibre style document.
 ///
-/// [tiles] is a street map in the OpenMapTiles schema. Without it the style
-/// draws the country shapes of MapLibre's public demo tiles.
+/// [tiles] is a street map in the OpenMapTiles schema.
 String mapStyle(
   Brightness brightness, {
-  ({String tiles, String glyphs})? tiles,
+  required ({String tiles, String glyphs}) tiles,
   String language = 'en',
 }) {
   final colors = CherryMilk.map(brightness);
   return jsonEncode({
     'version': 8,
     'sources': {
-      'base': {
-        'type': 'vector',
-        'url':
-            tiles?.tiles ?? 'https://demotiles.maplibre.org/tiles/tiles.json',
-      },
+      'base': {'type': 'vector', 'url': tiles.tiles},
     },
-    'glyphs':
-        tiles?.glyphs ??
-        'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
-    'layers': tiles == null ? _countries(colors) : _streets(colors, language),
+    'glyphs': tiles.glyphs,
+    'layers': _streets(colors, language),
   });
 }
 
@@ -74,38 +67,6 @@ Map<String, Object> _labelPaint(MapColors colors) => {
   'text-halo-color': mapColor(colors.halo),
   'text-halo-width': 1.4,
 };
-
-List<Object> _countries(MapColors colors) => [
-  _background(colors.water),
-  _layer(
-    'land',
-    'fill',
-    'countries',
-    paint: {'fill-color': mapColor(colors.land)},
-  ),
-  _layer(
-    'borders',
-    'line',
-    'countries',
-    paint: {
-      'line-color': mapColor(colors.border),
-      'line-width': _byZoom([1, 0.5, 6, 1.5]),
-    },
-  ),
-  _layer(
-    'country-names',
-    'symbol',
-    'centroids',
-    from: 2,
-    layout: {
-      'text-field': ['get', 'NAME'],
-      'text-font': mapFont,
-      'text-size': _byZoom([2, 11, 6, 16]),
-      'text-max-width': 8,
-    },
-    paint: _labelPaint(colors),
-  ),
-];
 
 List<Object> _streets(MapColors colors, String language) {
   final name = [
