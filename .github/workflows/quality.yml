@@ -5,8 +5,71 @@ on:
   pull_request:
 
 jobs:
+  fastapi:
+    name: FastAPI lint, migrations, and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          # The tests refuse to run against any database not named for them.
+          POSTGRES_DB: pinus_auth
+          POSTGRES_USER: pinus
+          POSTGRES_PASSWORD: pinus_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pinus -d pinus_auth"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PINUS_DATABASE_URL: postgresql+asyncpg://pinus:pinus_test@127.0.0.1:5432/pinus_auth
+      PINUS_TEST_DATABASE_URL: postgresql+asyncpg://pinus:pinus_test@127.0.0.1:5432/pinus_auth
+      PINUS_TEST_MEDIA_BUCKET: pinus-test-ci
+      PINUS_TEST_MEDIA_ENDPOINT: http://127.0.0.1:8333
+      PINUS_TEST_MEDIA_ACCESS_KEY: pinus-ci
+      PINUS_TEST_MEDIA_SECRET_KEY: pinus-ci-storage
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv==0.12.5
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Migrate up, down, and up again
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+      # A service container cannot be given the arguments that turn on S3.
+      - name: Start object storage
+        run: |
+          docker run -d --name storage -p 127.0.0.1:8333:8333 \
+            -e AWS_ACCESS_KEY_ID="$PINUS_TEST_MEDIA_ACCESS_KEY" \
+            -e AWS_SECRET_ACCESS_KEY="$PINUS_TEST_MEDIA_SECRET_KEY" \
+            chrislusf/seaweedfs:4.60 server -s3 -dir=/data
+          for attempt in $(seq 30); do
+            if AWS_ACCESS_KEY_ID="$PINUS_TEST_MEDIA_ACCESS_KEY" \
+              AWS_SECRET_ACCESS_KEY="$PINUS_TEST_MEDIA_SECRET_KEY" \
+              AWS_DEFAULT_REGION=us-east-1 \
+              aws --endpoint-url "$PINUS_TEST_MEDIA_ENDPOINT" \
+              s3 mb "s3://$PINUS_TEST_MEDIA_BUCKET"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs --tail 50 storage
+          exit 1
+      - run: uv run pytest -ra
+
+  # The retired NestJS API, tested until its code is removed.
   api:
-    name: API lint and tests
+    name: Legacy NestJS lint and tests
     runs-on: ubuntu-latest
     services:
       postgres:
