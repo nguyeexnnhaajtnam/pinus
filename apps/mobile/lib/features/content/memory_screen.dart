@@ -5,7 +5,8 @@ import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/auth/auth_form.dart';
 import 'package:pinus_mobile/features/content/composer.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
-import 'package:pinus_mobile/features/content/memory_media.dart';
+import 'package:pinus_mobile/features/content/media_viewer.dart';
+import 'package:pinus_mobile/features/space/space_state.dart';
 
 /// Opens a memory, fetching it first when the caller only has its ID.
 Future<void> openMemory(
@@ -70,6 +71,50 @@ class PlaceLine extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Who added the memory, and when.
+class _Byline extends StatelessWidget {
+  const _Byline({required this.author, required this.date});
+  final Member? author;
+  final String? date;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final when = date == null
+        ? null
+        : Text(
+            date!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          );
+    final author = this.author;
+    if (author == null) return when ?? const SizedBox.shrink();
+    return MergeSemantics(
+      child: Row(
+        children: [
+          PersonAvatar(author.name, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  author.isMe ? 'You' : author.name,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                ?when,
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -198,33 +243,26 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                for (final asset in memoryMedia(row))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
-                      child: AspectRatio(
-                        aspectRatio: MemoryMedia.aspectRatio(asset),
-                        child: MemoryMedia(
-                          space: widget.space,
-                          asset: asset,
-                          original: true,
-                        ),
-                      ),
-                    ),
-                  ),
+                if (memoryMedia(row) case final media
+                    when media.isNotEmpty) ...[
+                  MediaPager(space: widget.space, media: media),
+                  const SizedBox(height: 12),
+                ],
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (date != null)
-                        Text(
-                          date,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                      _Byline(
+                        author: ref
+                            .watch(membersProvider(widget.space))
+                            .value
+                            ?.where((member) => member.id == row['created_by'])
+                            .firstOrNull,
+                        date: date,
+                      ),
                       if (row['body'] case final String body) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 16),
                         SelectableText(
                           body,
                           style: Theme.of(context).textTheme.bodyLarge,

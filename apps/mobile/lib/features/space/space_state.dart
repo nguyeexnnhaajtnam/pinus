@@ -33,6 +33,26 @@ final spaceProvider = FutureProvider.autoDispose<Space?>((ref) async {
   return id == null ? null : Space(id);
 }, retry: (_, _) => null);
 
+typedef Member = ({String id, String name, bool isMe});
+
+/// The two people in a Space.
+final membersProvider = FutureProvider.autoDispose.family<List<Member>, String>(
+  (ref, space) async {
+    final response = await ref
+        .watch(authenticatedDioProvider)
+        .get<List<dynamic>>('/spaces/$space/members');
+    return [
+      for (final member in response.data!.cast<Map<String, dynamic>>())
+        (
+          id: member['user_id'] as String,
+          name: member['display_name'] as String,
+          isMe: member['is_me'] as bool,
+        ),
+    ];
+  },
+  retry: (_, _) => null,
+);
+
 class Space {
   const Space(this.id);
 

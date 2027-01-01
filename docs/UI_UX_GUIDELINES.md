@@ -14,7 +14,9 @@ no usernames. The password is asked for once and can be shown, so there is no se
 it.
 
 Pairing uses the same pages: inviting, waiting, and entering a code are separate, each with one main
-action. The copy button confirms on itself because a snack bar would cover the actions.
+action. Inviting opens the system share sheet, and the whole shared message can be pasted as the code.
+The copy button confirms on itself because a snack bar would cover the actions. After accepting, the
+two people's squircles come together around a heart.
 
 The Google and Apple buttons follow each company's rules instead of the Cherry Milk palette. See
 [Authentication](AUTHENTICATION.md#provider-buttons).
@@ -25,7 +27,9 @@ Settings uses the same page: the person's initial and name, then grouped cards f
 (only when paired), and Account. Appearance is three tiles; the chosen one has an accent outline.
 
 New memory and Edit memory are one full page: media tiles, a note, and a location that stays closed
-until it is wanted. Memory shows rounded media, then the date, note, and place.
+until it is wanted. Memory shows one rounded photo or video at a time with dots for the rest, then who
+added it, the date, note, and place. Tapping opens the media on the whole screen, which is always dark:
+swipe for the next one, pinch or double-tap to zoom, and pull down to close.
 
 The existing squircle grid, Map shell, creator action, memory details, and settings share the theme.
 

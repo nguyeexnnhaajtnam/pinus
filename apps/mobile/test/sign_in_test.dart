@@ -325,7 +325,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await tester.open(pinusApp(FakePinus(hasSpace: false)));
       await tester.expectAccessible();
-      await tester.hit(find.text('Copy invite code'));
+      await tester.hit(find.text('Send an invite'));
       await tester.expectAccessible();
       await tester.hit(find.text('I have a code'));
       await tester.expectAccessible();

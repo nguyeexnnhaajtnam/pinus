@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pinus_mobile/app/cherry_milk.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
 import 'package:video_player/video_player.dart';
 
@@ -13,8 +14,11 @@ final _accessUrl = FutureProvider.autoDispose
 
 /// What a preview offers besides the picture.
 enum MediaControls {
-  /// Playback and retry.
+  /// Retry only.
   full,
+
+  /// A large play mark and retry, for pages that open when tapped.
+  page,
 
   /// A play mark and retry, for tiles that open the memory when tapped.
   tile,
@@ -32,11 +36,17 @@ class MemoryMedia extends ConsumerWidget {
     required this.asset,
     this.original = false,
     this.controls = MediaControls.full,
+    this.fit = BoxFit.cover,
+    this.sharp = false,
   });
   final String space;
   final Map<String, dynamic> asset;
   final bool original;
   final MediaControls controls;
+  final BoxFit fit;
+
+  /// Adds the picture in more detail, for zooming in.
+  final bool sharp;
 
   static bool isVideo(Map<String, dynamic> asset) =>
       (asset['mime_type'] as String? ?? '').startsWith('video/');
@@ -53,12 +63,16 @@ class MemoryMedia extends ConsumerWidget {
     final id = asset['id'] as String;
     final video = isVideo(asset);
     final key = (space, id, original && !video);
-    final placeholder = ColoredBox(color: colors.surfaceContainerHighest);
+    final placeholder = fit == BoxFit.contain
+        ? const Center(child: CircularProgressIndicator())
+        : ColoredBox(color: colors.surfaceContainerHighest);
     final failed = ColoredBox(
-      color: colors.surfaceContainerHighest,
+      color: fit == BoxFit.contain
+          ? Colors.transparent
+          : colors.surfaceContainerHighest,
       child: Center(
         child: switch (controls) {
-          MediaControls.full => TextButton(
+          MediaControls.full || MediaControls.page => TextButton(
             onPressed: () => ref.invalidate(_accessUrl(key)),
             child: const Text('Retry preview'),
           ),
@@ -79,77 +93,92 @@ class MemoryMedia extends ConsumerWidget {
         .when(
           loading: () => placeholder,
           error: (_, _) => failed,
-          data: (url) => LayoutBuilder(
-            builder: (context, constraints) {
-              final pixels =
-                  constraints.maxWidth * MediaQuery.devicePixelRatioOf(context);
-              final image = Image.network(
-                url,
-                fit: BoxFit.cover,
-                cacheWidth: key.$3 && pixels.isFinite && pixels >= 1
-                    ? pixels.round()
-                    : 384,
-                excludeFromSemantics: controls != MediaControls.full,
-                semanticLabel: video ? 'Video preview' : 'Photo',
-                loadingBuilder: (_, child, progress) =>
-                    progress == null ? child : placeholder,
-                errorBuilder: (_, _, _) => failed,
-              );
-              if (!video || controls == MediaControls.none) return image;
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  image,
-                  if (controls == MediaControls.tile)
-                    Center(
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: colors.surface,
-                        ),
-                        child: Icon(
-                          Icons.play_arrow,
-                          size: 20,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                    )
-                  else
-                    Center(
-                      child: IconButton.filled(
-                        tooltip: 'Play video',
-                        style: IconButton.styleFrom(
-                          backgroundColor: colors.surface,
-                          foregroundColor: colors.onSurface,
-                          minimumSize: const Size.square(48),
-                        ),
-                        icon: const Icon(Icons.play_arrow),
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (context) => _VideoPreview(space, id),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+          data: (url) {
+            // Large pictures are decoded for the width of the screen, so that a
+            // page and the full screen share one copy.
+            final screen =
+                (MediaQuery.sizeOf(context).width *
+                        MediaQuery.devicePixelRatioOf(context))
+                    .round();
+            Widget picture(int width, {bool over = false}) => Image.network(
+              url,
+              fit: fit,
+              width: double.infinity,
+              height: double.infinity,
+              cacheWidth: width,
+              excludeFromSemantics: over || controls != MediaControls.full,
+              semanticLabel: video ? 'Video preview' : 'Photo',
+              loadingBuilder: (_, child, progress) => progress == null
+                  ? child
+                  : over
+                  ? const SizedBox.shrink()
+                  : placeholder,
+              errorBuilder: (_, _, _) =>
+                  over ? const SizedBox.shrink() : failed,
+            );
+            final image = picture(key.$3 ? screen : 384);
+            final mark = video ? _playMark(colors) : null;
+            if (mark == null && !sharp) return image;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                image,
+                if (sharp) picture(screen * 3, over: true),
+                ?mark,
+              ],
+            );
+          },
         );
+  }
+
+  Widget? _playMark(ColorScheme colors) {
+    final size = switch (controls) {
+      MediaControls.page => 64.0,
+      MediaControls.tile => 32.0,
+      MediaControls.full || MediaControls.none => null,
+    };
+    if (size == null) return null;
+    return Center(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: colors.surface,
+        ),
+        child: Icon(
+          Icons.play_arrow_rounded,
+          size: size * 0.625,
+          color: colors.onSurface,
+        ),
+      ),
+    );
   }
 }
 
-class _VideoPreview extends ConsumerStatefulWidget {
-  const _VideoPreview(this.space, this.id);
+/// Plays one video, filling its parent. Tapping plays or pauses it.
+class MemoryVideo extends ConsumerStatefulWidget {
+  const MemoryVideo({
+    super.key,
+    required this.space,
+    required this.asset,
+    required this.active,
+    this.play = false,
+  });
   final String space;
-  final String id;
+  final Map<String, dynamic> asset;
+
+  /// False when another page is showing, which pauses the video.
+  final bool active;
+
+  /// Starts playing once it is ready.
+  final bool play;
 
   @override
-  ConsumerState<_VideoPreview> createState() => _VideoPreviewState();
+  ConsumerState<MemoryVideo> createState() => _MemoryVideoState();
 }
 
-class _VideoPreviewState extends ConsumerState<_VideoPreview> {
+class _MemoryVideoState extends ConsumerState<MemoryVideo> {
   VideoPlayerController? _player;
   bool _failed = false;
 
@@ -157,6 +186,12 @@ class _VideoPreviewState extends ConsumerState<_VideoPreview> {
   void initState() {
     super.initState();
     _open();
+  }
+
+  @override
+  void didUpdateWidget(MemoryVideo old) {
+    super.didUpdateWidget(old);
+    if (!widget.active) _player?.pause();
   }
 
   Future<void> _open() async {
@@ -170,12 +205,14 @@ class _VideoPreviewState extends ConsumerState<_VideoPreview> {
     try {
       final url = await ref
           .read(contentApiProvider)
-          .access(widget.space, widget.id, original: true);
+          .access(widget.space, widget.asset['id'] as String, original: true);
       if (!mounted) return;
       final player = VideoPlayerController.networkUrl(Uri.parse(url));
       _player = player;
       await player.initialize();
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {});
+      if (widget.play && widget.active) await player.play();
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -187,51 +224,84 @@ class _VideoPreviewState extends ConsumerState<_VideoPreview> {
     super.dispose();
   }
 
+  void _toggle(VideoPlayerController player) {
+    final value = player.value;
+    if (value.isPlaying) {
+      player.pause();
+    } else {
+      // A finished video starts again.
+      if (value.position >= value.duration) player.seekTo(Duration.zero);
+      player.play();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final retry = Center(
+      child: TextButton(onPressed: _open, child: const Text('Retry video')),
+    );
     final player = _player;
-    return AlertDialog(
-      content: _failed
-          ? TextButton(onPressed: _open, child: const Text('Retry video'))
-          : player == null || !player.value.isInitialized
-          ? const SizedBox(
-              height: 80,
-              child: Center(child: CircularProgressIndicator()),
-            )
-          : ValueListenableBuilder(
-              valueListenable: player,
-              builder: (context, value, _) {
-                if (value.hasError) {
-                  return TextButton(
-                    onPressed: _open,
-                    child: const Text('Retry video'),
-                  );
-                }
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
+    if (_failed) return retry;
+    if (player == null || !player.value.isInitialized) {
+      return const Center(
+        child: CircularProgressIndicator(semanticsLabel: 'Loading video'),
+      );
+    }
+    return ValueListenableBuilder(
+      valueListenable: player,
+      builder: (context, value, _) {
+        if (value.hasError) return retry;
+        final colors = Theme.of(context).colorScheme;
+        return Semantics(
+          button: true,
+          label: value.isPlaying ? 'Pause video' : 'Play video',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _toggle(player),
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: value.aspectRatio,
+                child: Stack(
+                  alignment: Alignment.bottomCenter,
                   children: [
-                    AspectRatio(
-                      aspectRatio: value.aspectRatio,
-                      child: VideoPlayer(player),
-                    ),
-                    IconButton(
-                      tooltip: value.isPlaying ? 'Pause' : 'Play',
-                      icon: Icon(
-                        value.isPlaying ? Icons.pause : Icons.play_arrow,
+                    VideoPlayer(player),
+                    if (!value.isPlaying)
+                      Positioned.fill(
+                        child: Center(
+                          child: Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.surface,
+                            ),
+                            child: Icon(
+                              Icons.play_arrow_rounded,
+                              size: 40,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                        ),
                       ),
-                      onPressed: () =>
-                          value.isPlaying ? player.pause() : player.play(),
+                    VideoProgressIndicator(
+                      player,
+                      allowScrubbing: true,
+                      padding: const EdgeInsets.only(top: 20),
+                      colors: VideoProgressColors(
+                        playedColor: CherryMilk.accent(context),
+                        bufferedColor: colors.onSurface.withValues(alpha: 0.4),
+                        backgroundColor: colors.onSurface.withValues(
+                          alpha: 0.2,
+                        ),
+                      ),
                     ),
                   ],
-                );
-              },
+                ),
+              ),
             ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
-        ),
-      ],
+          ),
+        );
+      },
     );
   }
 }

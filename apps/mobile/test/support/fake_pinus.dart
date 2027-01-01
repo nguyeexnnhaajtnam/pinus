@@ -12,6 +12,7 @@ import 'package:pinus_mobile/core/auth/secure_token_storage.dart';
 import 'package:pinus_mobile/core/auth/token_pair.dart';
 import 'package:pinus_mobile/core/config/app_config.dart';
 import 'package:pinus_mobile/core/network/dio_provider.dart';
+import 'package:pinus_mobile/core/share.dart';
 import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
 import 'package:pinus_mobile/features/auth/development_sign_in.dart';
 
@@ -38,7 +39,12 @@ class FakePinus implements HttpClientAdapter {
   Duration pairingDelay = Duration.zero;
   bool unpairRequested = false;
   Map<String, dynamic>? invitation;
+  String? acceptedCode;
   bool invitationsLimited = false;
+
+  /// What was given to the share sheet.
+  final shared = <String>[];
+  bool sharingFails = false;
   String imageRoot = 'http://127.0.0.1:1';
   final items = <Map<String, dynamic>>[];
   final requests = <String>[];
@@ -75,6 +81,7 @@ class FakePinus implements HttpClientAdapter {
       );
     }
     if (path == '/pairing/invitations/accept') {
+      acceptedCode = (options.data as Map)['token'] as String;
       hasSpace = true;
       return _json({'state': 'ACTIVE', 'space_id': 's', 'id': 'p'}, 200);
     }
@@ -142,6 +149,10 @@ class FakePinus implements HttpClientAdapter {
     }
     if (options.method != 'GET') return _json({}, 200);
     return _json(switch (last) {
+      'members' => [
+        {'user_id': 'me', 'display_name': 'An Le', 'is_me': true},
+        {'user_id': 'partner', 'display_name': 'Binh Tran', 'is_me': false},
+      ],
       'items' => {'items': items, 'next_cursor': null},
       'map' => {
         'items': [
@@ -187,8 +198,10 @@ Map<String, dynamic> memory(
   String? place,
   List<Map<String, dynamic>> media = const [],
   String createdAt = '2026-12-27T09:00:00',
+  String author = 'me',
 }) => {
   'id': id,
+  'created_by': author,
   'body': body,
   'location': place == null
       ? null
@@ -235,6 +248,10 @@ Widget pinusApp(
         socialLoginControllerProvider.overrideWith(
           () => FixedSocialLoginController(social),
         ),
+      shareTextProvider.overrideWithValue((text, _) async {
+        if (api.sharingFails) throw StateError('No share sheet');
+        api.shared.add(text);
+      }),
       appearanceProvider.overrideWith(() => _FixedAppearance(mode)),
       secureTokenStorageProvider.overrideWithValue(
         InMemorySecureTokenStorage()

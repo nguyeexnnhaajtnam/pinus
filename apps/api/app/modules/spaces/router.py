@@ -8,6 +8,7 @@ from app.modules.auth.router import Actor, Database
 from app.modules.spaces import service as spaces
 
 router = APIRouter()
+UNNAMED = "Pinus member"
 
 
 class SpaceRef(BaseModel):
@@ -23,6 +24,8 @@ class Profile(BaseModel):
 
 class Member(BaseModel):
     user_id: UUID
+    display_name: str
+    is_me: bool
     joined_at: datetime
 
 
@@ -30,7 +33,7 @@ class Member(BaseModel):
 async def me(db: Database, actor: Actor) -> Profile:
     return Profile(
         id=actor,
-        display_name=await spaces.display_name(db, actor) or "Pinus member",
+        display_name=await spaces.display_name(db, actor) or UNNAMED,
         active_space_id=await spaces.current_space_id(db, actor),
     )
 
@@ -50,6 +53,11 @@ async def detail(space_id: UUID, db: Database, actor: Actor) -> SpaceRef:
 @router.get("/spaces/{space_id}/members")
 async def members(space_id: UUID, db: Database, actor: Actor) -> list[Member]:
     return [
-        Member(user_id=row.user_id, joined_at=row.joined_at)
-        for row in await spaces.space_members(db, space_id, actor)
+        Member(
+            user_id=row.user_id,
+            display_name=name or UNNAMED,
+            is_me=row.user_id == actor,
+            joined_at=row.joined_at,
+        )
+        for row, name in await spaces.named_members(db, space_id, actor)
     ]

@@ -31,6 +31,10 @@ The approved welcome screen replaces the earlier sign-in screen. Revision `0006`
   pairings without changing it. The backend run passed 84 tests and skipped 8.
 - Each person can make five pairing invitations in 15 minutes. After that the API returns 429 and the
   app asks them to wait. 85 backend and 98 Flutter tests passed.
+- Memory shows its author, pages through several photos and videos, and opens them full screen with
+  zoom and video playback. Invitations go through the share sheet (`share_plus`), and accepting one
+  plays the two-person animation. 85 backend and 99 Flutter tests passed, and each flow was walked
+  through on an Android emulator. Pinching with two fingers and iOS have not been tried.
 - A release build with `PINUS_DEV_SIGN_IN=true` contains no development sign-in text or endpoint.
 
 Real Google and Apple sign-in, email delivery through a provider, iOS, and a release signing key

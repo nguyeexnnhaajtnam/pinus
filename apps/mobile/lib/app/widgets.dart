@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pinus_mobile/app/cherry_milk.dart';
+import 'package:pinus_mobile/app/squircle.dart';
 
 class InlineError extends StatelessWidget {
   const InlineError(this.message, {super.key});
@@ -138,6 +139,50 @@ class SliverStatus extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom + 16,
       ),
       child: Center(child: child),
+    ),
+  );
+}
+
+/// A squircle with a person's initial, or a figure when the name is unknown.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar(this.name, {super.key, required this.size});
+  final String? name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SquircleClip(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: CherryMilk.avatarFill,
+          ),
+        ),
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(
+            child: switch (name) {
+              final name? when name.isNotEmpty => Text(
+                name.characters.first.toUpperCase(),
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: size * 0.43,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                  color: CherryMilk.onAvatar,
+                ),
+              ),
+              _ => Icon(
+                Icons.person_rounded,
+                size: size * 0.5,
+                color: CherryMilk.onAvatar,
+              ),
+            },
+          ),
+        ),
+      ),
     ),
   );
 }

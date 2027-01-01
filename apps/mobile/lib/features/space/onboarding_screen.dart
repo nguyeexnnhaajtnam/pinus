@@ -10,6 +10,7 @@ import 'package:pinus_mobile/app/pinus_logo.dart';
 import 'package:pinus_mobile/app/request_runner.dart';
 import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/core/network/dio_provider.dart';
+import 'package:pinus_mobile/core/share.dart';
 import 'package:pinus_mobile/features/auth/auth_form.dart';
 import 'package:pinus_mobile/features/space/space_state.dart';
 
@@ -66,27 +67,73 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     final response = await _api.post<Map<String, dynamic>>(
       '/pairing/invitations',
     );
-    final code = response.data!['token'] as String;
-    _made = (id: response.data!['id'] as String, code: code);
-    await _copy(code);
+    _made = (
+      id: response.data!['id'] as String,
+      code: response.data!['token'] as String,
+    );
     await _reload();
+  }
+
+  /// Makes a code, in place of [old] if there is one, and offers to send it.
+  Future<void> _inviteAndShare({String? old}) async {
+    await run(() async {
+      if (old != null) await _api.delete<void>('/pairing/invitations/$old');
+      try {
+        await _invite();
+      } catch (_) {
+        // The old code is gone, so stop showing it as waiting.
+        if (old != null) await _reload();
+        rethrow;
+      }
+    });
+    if (mounted && error == null) await _share();
+  }
+
+  Future<void> _share() async {
+    final code = _made?.code;
+    if (code == null) return;
+    final box = context.findRenderObject() as RenderBox?;
+    try {
+      await ref.read(shareTextProvider)(
+        'Pair with me on Pinus. Open the app, choose "I have a code", and '
+        'paste this message: $code',
+        box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Could not open sharing. Copy the code.');
+      }
+    }
   }
 
   Future<void> _accept() async {
     final response = await _api.post<Map<String, dynamic>>(
       '/pairing/invitations/accept',
-      data: {'token': _code.text.trim()},
+      // The whole shared message can be pasted. The code is its last word. The
+      // message has no line breaks because the field would drop them.
+      data: {'token': _code.text.trim().split(RegExp(r'\s+')).last},
     );
     if (mounted) await _finish(response.data);
+  }
+
+  /// The names are only decoration here, so pairing continues without them.
+  Future<List<Member>> _members(String space) async {
+    try {
+      return await ref.read(membersProvider(space).future);
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<void> _finish(Map<String, dynamic>? status) async {
     if (status?['state'] == 'ACTIVE' &&
         mounted &&
         !MediaQuery.disableAnimationsOf(context)) {
+      final members = await _members(status!['space_id'] as String);
+      if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (context) => const _PairSuccess(),
+        builder: (context) => _PairSuccess(members),
       );
     }
     await _reload();
@@ -140,10 +187,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     description: 'Pinus is just for the two of you.',
     actions: [
       PrimaryAction(
-        label: 'Copy invite code',
-        icon: Icons.copy_rounded,
+        label: 'Send an invite',
+        icon: Icons.ios_share_rounded,
         busy: busy,
-        onPressed: () => run(_invite),
+        onPressed: _inviteAndShare,
       ),
       _haveCode(),
     ],
@@ -155,33 +202,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     return _page(
       title: 'Waiting for your partner',
       description: [
-        if (made != null) 'Send them the code you copied.',
+        if (made != null) 'Send them your code.',
         if (expiry != null)
           'The code works until ${TimeOfDay.fromDateTime(expiry).format(context)}.',
       ].join('\n'),
       actions: [
         PrimaryAction(
-          label: made == null
-              ? 'Copy a new code'
-              : copied
-              ? 'Copied'
-              : 'Copy again',
-          icon: copied ? Icons.check_rounded : Icons.copy_rounded,
+          label: made == null ? 'Send a new code' : 'Send again',
+          icon: Icons.ios_share_rounded,
           busy: busy,
-          onPressed: () => made == null
-              ? run(() async {
-                  await _api.delete<void>('/pairing/invitations/$id');
-                  try {
-                    await _invite();
-                  } catch (_) {
-                    // The old code is gone, so stop showing it as waiting.
-                    await _reload();
-                    rethrow;
-                  }
-                })
-              : _copy(made.code),
+          onPressed: made == null ? () => _inviteAndShare(old: id) : _share,
         ),
-        _haveCode(),
+        if (made != null)
+          OutlinedButton.icon(
+            onPressed: () => _copy(made.code),
+            icon: Icon(copied ? Icons.check_rounded : Icons.copy_rounded),
+            label: Text(copied ? 'Copied' : 'Copy code'),
+          ),
+        if (made == null)
+          _haveCode()
+        else
+          TextButton(
+            onPressed: busy ? null : () => _enter(true),
+            child: const Text('I have a code'),
+          ),
       ],
     );
   }
@@ -268,38 +312,88 @@ class _SettingsButton extends StatelessWidget {
   );
 }
 
+/// The two people come in from either side and meet.
 class _PairSuccess extends StatelessWidget {
-  const _PairSuccess();
+  const _PairSuccess(this.members);
+  final List<Member> members;
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: CherryMilk.authentication(Theme.of(context)),
-    child: Dialog(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.65, end: 1),
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutBack,
-                builder: (context, scale, child) =>
-                    Transform.scale(scale: scale, child: child),
-                child: const PinusLogo(),
-              ),
-              const SizedBox(height: 24),
-              const AuthHeading('Your Space is ready'),
-              const SizedBox(height: 24),
-              PrimaryAction(
-                label: 'Open Space',
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    String? name(int index) =>
+        index < members.length ? members[index].name : null;
+    Widget person(int index, double side) => TweenAnimationBuilder<double>(
+      tween: Tween(begin: 1, end: 0),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutBack,
+      builder: (context, away, child) => Opacity(
+        opacity: (1 - away).clamp(0, 1),
+        child: Transform.translate(
+          offset: Offset(side * (40 + 90 * away), 0),
+          child: child,
+        ),
+      ),
+      child: PersonAvatar(name(index), size: 84),
+    );
+    return Theme(
+      data: CherryMilk.authentication(theme),
+      child: Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 84,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      person(0, -1),
+                      person(1, 1),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 1300),
+                        // Appears once the two have met.
+                        curve: const Interval(0.6, 1, curve: Curves.elasticOut),
+                        builder: (context, scale, child) =>
+                            Transform.scale(scale: scale, child: child),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: theme.colorScheme.surface,
+                          ),
+                          child: Icon(
+                            Icons.favorite_rounded,
+                            size: 18,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 28),
+                AuthHeading(
+                  'Your Space is ready',
+                  description: members.length == 2
+                      ? '${name(0)} and ${name(1)}'
+                      : null,
+                ),
+                const SizedBox(height: 28),
+                PrimaryAction(
+                  label: 'Open Space',
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

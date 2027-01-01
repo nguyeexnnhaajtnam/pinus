@@ -44,7 +44,10 @@ def test_pairing_unpair_and_same_partner_new_space(running_api):
     space = original["space_id"]
     path = f"/spaces/{space}"
     pair = f"/pairing/{original['id']}"
-    assert len(api.get(f"{path}/members", headers=b).json()) == 2
+    members = api.get(f"{path}/members", headers=b).json()
+    assert [member["display_name"] for member in members] == ["Pinus member"] * 2
+    me = api.get("/me", headers=b).json()["id"]
+    assert [m["user_id"] for m in members if m["is_me"]] == [me]
     assert api.get(f"{path}/members", headers=c).status_code == 404
     assert api.post(f"{path}/leave", headers=a).status_code == 404
     assert (

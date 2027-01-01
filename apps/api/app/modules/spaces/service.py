@@ -53,3 +53,16 @@ async def space_members(session, space_id, actor_id):
     async with session.begin():
         _, members, _ = await lock_member_space(session, space_id, actor_id)
         return sorted(members, key=lambda member: member.slot)
+
+
+async def named_members(session, space_id, actor_id):
+    """Each active member with their display name, in slot order."""
+    members = await space_members(session, space_id, actor_id)
+    async with session.begin():
+        rows = await session.execute(
+            select(User.id, User.display_name).where(
+                User.id.in_([member.user_id for member in members])
+            )
+        )
+        names = {row.id: row.display_name for row in rows}
+    return [(member, names[member.user_id]) for member in members]

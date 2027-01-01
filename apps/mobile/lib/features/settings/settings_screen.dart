@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:pinus_mobile/app/appearance.dart';
 import 'package:pinus_mobile/app/cherry_milk.dart';
 import 'package:pinus_mobile/app/request_runner.dart';
-import 'package:pinus_mobile/app/squircle.dart';
 import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/core/auth/auth_controller.dart';
 import 'package:pinus_mobile/core/network/dio_provider.dart';
@@ -177,33 +176,7 @@ class _Profile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      ExcludeSemantics(
-        child: SquircleClip(
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: CherryMilk.avatarFill,
-              ),
-            ),
-            child: SizedBox.square(
-              dimension: 84,
-              child: Center(
-                child: Text(
-                  name.characters.first.toUpperCase(),
-                  textScaler: TextScaler.noScaling,
-                  style: const TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight.w700,
-                    color: CherryMilk.onAvatar,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      PersonAvatar(name, size: 84),
       const SizedBox(height: 14),
       Text(
         name,

@@ -236,6 +236,10 @@ void main() {
         await open(invited);
         await capture('03-invitation-pending');
 
+        await open(FakePinus(hasSpace: false));
+        await tap(find.text('Send an invite'));
+        await capture('03-invitation-sent');
+
         await open(_filled(imageRoot));
         await capture('04-space');
         await tap(find.text('Map'));
@@ -243,6 +247,12 @@ void main() {
         await capture('05-map-shell');
         await tap(find.text('Open memory'));
         await capture('06-memory-details');
+        await tester.tapAt(
+          tester.getTopLeft(find.byType(PageView)) + const Offset(40, 40),
+        );
+        await tester.pumpAndSettle();
+        await capture('06-media-viewer');
+        await tap(find.byTooltip('Close'));
         await tap(find.text('Delete'));
         await capture('07-delete-confirmation');
         await tap(find.text('Cancel'));

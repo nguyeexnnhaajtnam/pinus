@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pinus_mobile/app/shell_navigation.dart';
 import 'package:pinus_mobile/app/squircle.dart';
 import 'package:pinus_mobile/app/widgets.dart';
+import 'package:pinus_mobile/features/content/media_viewer.dart';
 import 'package:pinus_mobile/features/content/memory_tile.dart';
 
 import 'support/fake_pinus.dart';
@@ -141,18 +142,19 @@ void main() {
     expect(find.byType(ShellNavigation), findsNothing);
     await tester.tap(find.text('I have a code'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'code');
+    await tester.enterText(find.byType(TextField), 'Join me: code');
     // The regular pairing check must not drop a half-typed code.
     await tester.pump(const Duration(seconds: 15));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('code'), findsOneWidget);
+    expect(find.textContaining('code'), findsWidgets);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(find.text('code'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 750));
+    expect(api.acceptedCode, 'code');
     expect(find.text('Your Space is ready'), findsOneWidget);
+    expect(find.text('An Le and Binh Tran'), findsOneWidget);
     await tester.tap(find.text('Open Space'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 400));
@@ -172,7 +174,7 @@ void main() {
     );
   });
 
-  testWidgets('copying an invitation shows it as pending', (tester) async {
+  testWidgets('sending an invitation shows it as pending', (tester) async {
     _phone(tester);
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -188,18 +190,25 @@ void main() {
       ..pairingDelay = const Duration(milliseconds: 300);
     await tester.pumpWidget(pinusApp(api));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy invite code'));
+    await tester.tap(find.text('Send an invite'));
     for (var frame = 0; frame < 5; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(copied, 'one-time-code');
+    expect(api.shared.single, endsWith('one-time-code'));
     expect(find.text('Waiting for your partner'), findsOneWidget);
-    copied = null;
+    await tester.tap(find.text('Send again'));
+    await tester.pumpAndSettle();
+    expect(api.shared, hasLength(2));
+    await tester.tap(find.text('Copy code'));
+    await tester.pump();
+    expect(copied, 'one-time-code');
     expect(find.text('Copied'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
-    await tester.tap(find.text('Copy again'));
+    expect(find.text('Copy code'), findsOneWidget);
+    api.sharingFails = true;
+    await tester.tap(find.text('Send again'));
     await tester.pumpAndSettle();
-    expect(copied, 'one-time-code');
+    expect(find.text('Could not open sharing. Copy the code.'), findsOneWidget);
 
     await tester.tap(find.text('I have a code'));
     await tester.pumpAndSettle();
@@ -216,7 +225,7 @@ void main() {
       ..invitationsLimited = true;
     await tester.pumpWidget(pinusApp(api));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Copy a new code'));
+    await tester.tap(find.text('Send a new code'));
     await tester.pumpAndSettle();
     expect(
       find.text('Too many attempts. Wait a few minutes and try again.'),
@@ -224,7 +233,86 @@ void main() {
     );
     // The old code was revoked, so nothing is waiting any more.
     expect(find.text('Waiting for your partner'), findsNothing);
-    expect(find.text('Copy invite code'), findsOneWidget);
+    expect(api.shared, isEmpty);
+    expect(find.text('Send an invite'), findsOneWidget);
+  });
+
+  testWidgets('a memory names its author and pages through its media', (
+    tester,
+  ) async {
+    _phone(tester);
+    final semantics = tester.ensureSemantics();
+    Map<String, dynamic> photo(String id) => {
+      'id': id,
+      'mime_type': 'image/jpeg',
+      'width': 1600,
+      'height': 1200,
+    };
+    final api = FakePinus()
+      ..items.addAll([
+        memory(
+          'a',
+          body: 'Morning walk',
+          author: 'partner',
+          media: [photo('one'), photo('two'), photo('three')],
+        ),
+        memory('b', body: 'Mine'),
+      ]);
+    await tester.pumpWidget(pinusApp(api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mine'));
+    await tester.pumpAndSettle();
+    expect(find.text('You'), findsOneWidget);
+    expect(find.byType(PageDots), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Beside the retry button, since test images never load.
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(MemoryTile).first) + const Offset(25, 25),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Binh Tran'), findsOneWidget);
+    PageDots dots() => tester.widget(find.byType(PageDots).last);
+    expect((dots().index, dots().count), (0, 3));
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(dots().index, 1);
+
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(PageView)) + const Offset(40, 40),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 3'), findsOneWidget);
+    await _accessible(tester);
+    final photoArea = tester.getCenter(find.byType(MediaViewer));
+    final beside = photoArea + const Offset(0, 200);
+    Future<void> doubleTap() async {
+      await tester.tapAt(beside);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(beside);
+      await tester.pumpAndSettle();
+    }
+
+    await doubleTap();
+    // Dragging a zoomed photo moves it instead of turning the page.
+    await tester.flingFrom(beside, const Offset(-250, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 3'), findsOneWidget);
+    await doubleTap();
+    await tester.flingFrom(beside, const Offset(-250, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('3 of 3'), findsOneWidget);
+
+    // Pulling down closes the viewer and keeps the page.
+    await tester.dragFrom(
+      photoArea - const Offset(0, 100),
+      const Offset(0, 300),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MediaViewer), findsNothing);
+    expect(dots().index, 2);
+    semantics.dispose();
   });
 
   testWidgets('deleting a memory updates both views', (tester) async {

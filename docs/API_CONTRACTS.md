@@ -37,7 +37,7 @@ outside the caller's membership or unusable invitations, 409 for conflicts, and 
 | `GET /me` | Returns `id`, `display_name` ("Pinus member" when unset), nullable `avatar_ref`, and nullable `active_space_id`. |
 | `GET /spaces/current` | Returns `id`, or JSON null. |
 | `GET /spaces/{id}` | Returns the active member's Space reference. |
-| `GET /spaces/{id}/members` | Returns active members with `user_id` and `joined_at`. |
+| `GET /spaces/{id}/members` | Returns active members with `user_id`, `display_name`, `is_me`, and `joined_at`. |
 
 ## Phase 3 endpoints
 
