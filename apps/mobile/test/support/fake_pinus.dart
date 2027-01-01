@@ -17,15 +17,13 @@ import 'package:pinus_mobile/features/auth/development_sign_in.dart';
 
 /// Answers the Pinus HTTP contract from memory.
 class FakePinus implements HttpClientAdapter {
-  FakePinus({this.hasSpace = true, this.members = 2});
+  FakePinus({this.hasSpace = true});
 
   static const code = 'ABCD2345';
   static const password = 'correct horse battery';
   static const devCredential = 'dev-credential';
 
   bool hasSpace;
-  int members;
-  bool canInvite = false;
   bool offline = false;
 
   /// Answers every sign-in request with this status and error code.
@@ -144,9 +142,6 @@ class FakePinus implements HttpClientAdapter {
     }
     if (options.method != 'GET') return _json({}, 200);
     return _json(switch (last) {
-      'current' => hasSpace ? {'id': 's', 'can_invite': canInvite} : null,
-      'members' => List.generate(members, (index) => {'user_id': '$index'}),
-      'invitation' => invitation,
       'items' => {'items': items, 'next_cursor': null},
       'map' => {
         'items': [

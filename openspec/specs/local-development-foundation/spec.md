@@ -2,30 +2,30 @@
 
 ## Purpose
 
-Provide a reproducible, validated local environment in which developers can run the approved Pinus mobile, API, and spatial database foundation.
+Provide a reproducible, validated local environment in which developers can run the approved Pinus mobile, API, and database foundation.
 
 ## Requirements
 
 ### Requirement: Approved repository layout
-The project SHALL place the Flutter application in `apps/mobile`, the NestJS application in `apps/api`, and local infrastructure definitions in `infrastructure`.
+The project SHALL place the Flutter application in `apps/mobile`, the FastAPI application in `apps/api`, and local infrastructure definitions in `infra`.
 
 #### Scenario: Foundation files are inspected
 - **WHEN** a developer inspects the initialized repository
 - **THEN** the mobile, API, and infrastructure projects are located in their approved directories
 
-### Requirement: Local spatial database
-The local development environment SHALL provide PostgreSQL with the PostGIS extension available through Docker Compose.
+### Requirement: Local database
+The local development environment SHALL provide PostgreSQL through Docker Compose.
 
 #### Scenario: Database stack starts
 - **WHEN** a developer starts the documented Docker Compose services
-- **THEN** PostgreSQL becomes reachable and PostGIS is enabled in the application database
+- **THEN** PostgreSQL becomes reachable
 
-### Requirement: Prisma workflow
-The API project SHALL connect to the local database through Prisma and SHALL provide a documented workflow for generating the client and applying development migrations.
+### Requirement: Migration workflow
+The API project SHALL connect to the local database through SQLAlchemy and SHALL provide a documented Alembic workflow for applying migrations.
 
 #### Scenario: Developer prepares a clean database
-- **WHEN** a developer follows the documented Prisma setup workflow against a fresh local database
-- **THEN** the Prisma client is generated and all development migrations apply successfully
+- **WHEN** a developer follows the documented migration workflow against a fresh local database
+- **THEN** all migrations apply successfully
 
 ### Requirement: Configuration validation
 Each application SHALL validate its required environment configuration and SHALL report missing or invalid values before attempting normal operation.

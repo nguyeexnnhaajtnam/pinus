@@ -27,14 +27,9 @@ tokens are stored only as digests until they expire, and neither they nor addres
 returns 404, and protected routes fail closed when no sign-in method is configured. Attempts are
 limited to 10 per minute per address in each process. Behind a proxy or with several processes,
 enforce the limit at the edge. An unreachable provider returns 503. Google and Apple accounts are
-never linked automatically. The legacy limit of five active sessions is not implemented here.
+never linked automatically. There is no limit on active sessions.
 
 ## Development sign-in and sessions
-
-The legacy NestJS implementation provides refresh rotation, separate access and refresh token
-validation, session-state checks, and current or other-device sign-out. It describes provider
-verification as a future adapter. No live provider client ID or device sign-in has been verified. Flutter reuses secure token storage, its
-Riverpod auth controller, Dio interceptor, and single-flight refresh coordinator.
 
 Development sign-in proves possession of an explicitly configured high-entropy credential
 mapped to a stable UUID. The request accepts no caller-selected UUID. Production settings
@@ -50,17 +45,14 @@ session. Subsequent access resolution checks the database, so revoked and rotate
 Requests that have already passed authentication may finish.
 
 Invitations expire after 15 minutes. The hash is unique, acceptance is single-use, and
-revocation and acceptance serialize through the Space row lock. Only one pending invitation
-per Space is issued and issuance is limited to five per 15-minute window per Space, including
-revoked invitations. Development login and token verification rely on high-entropy inputs
+revocation and acceptance serialize through locks on the users. Each person has at most one pending
+invitation. How often a person can revoke and issue again is not limited yet. Development login and token verification rely on high-entropy inputs
 and an isolated environment. A production edge abuse policy remains part of the provider
 integration. Tokens are sent in request bodies or bearer headers. Use `--no-access-log` for
 the local Uvicorn process. Structured application logs contain request IDs and status only.
 
-Deletion requests are bound to a UUID and the current active membership. Approval, rejection,
-enrollment and departure serialize on the Space row. Rejection and membership changes clear
-stale approvals. Deletion marks the Space and closes memberships while retaining stored records.
-Account deletion, ownership, replacement membership, physical purging, and long-term retention
+Unpairing marks the Space as deleted and closes both memberships while retaining stored records.
+Account deletion, physical purging, and long-term retention
 remain unresolved.
 
 ## Phase 3 private media

@@ -134,7 +134,7 @@ class _ShellState extends State<_Shell> {
           toolbarHeight: 64,
           title: const PinusWordmark(width: 84),
           actions: [
-            MemberAvatars(widget.space.memberCount),
+            const MemberAvatars(),
             const SizedBox(width: 12),
             IconButton(
               tooltip: 'Settings',

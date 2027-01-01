@@ -11,9 +11,9 @@ context: |
     - Mobile: Flutter
     - State management: Riverpod
     - Navigation: GoRouter
-    - Backend: NestJS modular monolith
-    - ORM: Prisma
-    - Database: PostgreSQL with PostGIS
+    - Backend: FastAPI modular monolith
+    - ORM: SQLAlchemy with Alembic
+    - Database: PostgreSQL
     - Storage: S3-compatible private object storage
     - Notifications: Firebase Cloud Messaging
     - Realtime: WebSocket

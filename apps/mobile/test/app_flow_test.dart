@@ -27,8 +27,7 @@ void main() {
     ) async {
       _phone(tester);
       final semantics = tester.ensureSemantics();
-      final api = FakePinus(members: 1)
-        ..canInvite = true
+      final api = FakePinus()
         ..items.add(memory('a', body: 'Morning walk', place: 'Da Lat'));
       await tester.pumpWidget(pinusApp(api, mode: mode));
       await tester.pumpAndSettle();

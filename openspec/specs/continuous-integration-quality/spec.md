@@ -7,7 +7,7 @@ Ensure every proposed change receives repeatable automated feedback for mobile a
 ## Requirements
 
 ### Requirement: Automated quality checks
-Continuous integration SHALL run the configured lint and test suites for both the Flutter and NestJS projects on repository changes covered by the workflow.
+Continuous integration SHALL run the configured lint and test suites for both the Flutter and FastAPI projects on repository changes covered by the workflow.
 
 #### Scenario: All checks pass
 - **WHEN** a change has no mobile or backend lint violations and all tests pass

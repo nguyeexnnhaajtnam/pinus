@@ -143,40 +143,33 @@ class SliverStatus extends StatelessWidget {
 }
 
 class MemberAvatars extends StatelessWidget {
-  const MemberAvatars(this.count, {super.key});
-  final int count;
+  const MemberAvatars({super.key});
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    Widget avatar({required bool active}) => Container(
+    final avatar = Container(
       width: 28,
       height: 28,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: active ? colors.surfaceContainerHighest : colors.surface,
+        color: colors.surfaceContainerHighest,
         border: Border.all(
-          color: active
-              ? Theme.of(context).scaffoldBackgroundColor
-              : colors.outline,
-          width: active ? 2 : 1,
+          color: Theme.of(context).scaffoldBackgroundColor,
+          width: 2,
         ),
       ),
-      child: Icon(
-        active ? Icons.person : Icons.person_add_alt,
-        size: 16,
-        color: active ? colors.onSurface : colors.onSurfaceVariant,
-      ),
+      child: Icon(Icons.person, size: 16, color: colors.onSurface),
     );
     return Semantics(
-      label: count == 2 ? 'Two members' : 'One member',
+      label: 'Two members',
       child: SizedBox(
         width: 48,
         height: 28,
         child: Stack(
           children: [
-            avatar(active: true),
-            Positioned(left: 20, child: avatar(active: count > 1)),
+            avatar,
+            Positioned(left: 20, child: avatar),
           ],
         ),
       ),

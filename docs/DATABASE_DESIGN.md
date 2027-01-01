@@ -103,16 +103,13 @@ A membership is active while `left_at` is null. A partial unique index on user I
 user to one active membership. Another partial unique index on Space and slot, combined with a
 check permitting slots 1 and 2 only, limits a Space to two active members.
 
-Space and memory operations lock the Space row before checking membership, so departure,
-enrollment, approval, and memory mutations serialize within a Space. Both members can mutate
-memories and authorship remains stable. Each active member records their own deletion approval.
-Once all active members approve, the transaction marks the Space deleted and closes memberships.
-Departure clears existing approvals and leaves memories intact. Logical deletion hides records
-from the services while retention and purge policy remain open.
+Space and memory operations lock the Space row before checking membership, so unpairing and memory
+mutations serialize within a Space. Both members can mutate memories and authorship remains stable.
+Logical deletion hides records from the services while retention and purge policy remain open.
 
-The user table holds internal UUIDs. Phase 2 invitation acceptance establishes consent
-through the recipient's authenticated submission. Spaces with a departure have no replacement
-workflow. Production identity, ownership, attachments, and retention rules remain open.
+`space_invitations`, `spaces.deletion_request_id`, and `space_memberships.deletion_approved_at`
+belong to the retired standalone Spaces. No service writes new values to them, and they stay so that
+existing data is kept.
 
 Revision `0001` installs the core domain. Revision `0002` adds sessions, invitations, and the
 current deletion request ID. To run the full integration suite,

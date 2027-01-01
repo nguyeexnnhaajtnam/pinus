@@ -112,7 +112,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           _Row(
             icon: Icons.people_outline_rounded,
             label: 'Members',
-            value: '${space.memberCount} of 2',
+            value: '2 of 2',
           ),
           if (id is String && request == null)
             _Row(

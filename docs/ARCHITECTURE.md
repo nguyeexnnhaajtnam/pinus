@@ -18,9 +18,8 @@ with composition available globally. Both read the same memory records and reloa
 `contentRevisionProvider` changes. `app/home_screen.dart` chooses between sign-in, onboarding, and
 the two views. Map currently lists its markers. MapLibre and MapTiler will render it in strict 2D.
 
-`apps/api` contains the FastAPI foundation alongside the recoverable NestJS source. Product code
-will live in feature packages as features are built. PostgreSQL is the system of record and private
-S3-compatible storage is planned for binaries. Onyx is a post-MVP decision.
+`apps/api` is the FastAPI service, with one package per feature in `app/modules`. PostgreSQL is the
+system of record and private S3-compatible storage holds binaries. Onyx is a post-MVP decision.
 
 ```mermaid
 flowchart LR
@@ -76,77 +75,6 @@ sequenceDiagram
         API->>API: Retry original request once
     end
 ```
-
-## Space creation
-
-```mermaid
-sequenceDiagram
-    participant Flutter
-    participant Route as spaces/router.py create
-    participant Service as spaces/service.py create_space
-    Flutter->>Route: POST /spaces with bearer
-    Route->>Service: Create Space for resolved actor
-    Service->>Service: Commit Space and first membership together
-    Route-->>Flutter: Space ID
-```
-
-## Invitation creation
-
-```mermaid
-sequenceDiagram
-    participant Member
-    participant API as spaces/router.py issue
-    participant Service as invitations/service.py issue
-    Member->>API: POST invitation request
-    API->>Service: Lock Space and check membership and capacity
-    Service->>Service: Generate token and store hash and expiration
-    API-->>Member: Raw token for sharing
-```
-
-## Invitation acceptance
-
-```mermaid
-sequenceDiagram
-    participant Recipient
-    participant API as spaces/router.py accept
-    participant Service as invitations/service.py accept
-    Recipient->>API: POST token with bearer
-    API->>Service: Find token hash and lock the Space
-    Service->>Service: Validate token and enroll actor in one transaction
-    API-->>Recipient: Joined Space ID
-```
-
-## Member departure
-
-```mermaid
-sequenceDiagram
-    participant Member
-    participant API as spaces/router.py leave
-    participant Service as spaces/service.py leave_space
-    Member->>API: Confirm and POST leave
-    API->>Service: Lock Space and resolve active membership
-    Service->>Service: Close membership and clear pending deletion
-    API-->>Member: HTTP 204
-```
-
-## Mutual deletion approval
-
-```mermaid
-sequenceDiagram
-    participant A as Member A
-    participant B as Member B
-    participant Service as spaces/service.py
-    A->>Service: Start request via deletion_request
-    A->>Service: Approve request ID via approve_space_deletion
-    Service-->>A: Pending second approval
-    B->>Service: Approve the same request ID
-    Service->>Service: Lock Space and tombstone after both current approvals
-    Service-->>B: Deleted from active view
-```
-
-Flutter's `features/auth` and `features/space` screens drive development sign-in, create, invitation
-copy/accept, member state, departure, and sign-out using the existing Dio providers. Mutual
-deletion approval is available through the API.
 
 ## Unified content and media
 

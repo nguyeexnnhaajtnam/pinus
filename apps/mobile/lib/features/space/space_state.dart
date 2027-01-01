@@ -30,34 +30,11 @@ final displayNameProvider = FutureProvider.autoDispose<String?>((ref) async {
 final spaceProvider = FutureProvider.autoDispose<Space?>((ref) async {
   final pairing = await ref.watch(pairingProvider.future);
   final id = pairing['space_id'] as String?;
-  return id == null ? null : Space(id, 2, false);
+  return id == null ? null : Space(id);
 }, retry: (_, _) => null);
 
-/// The outstanding invitation's ID and expiry, or null when there is none.
-final invitationProvider = FutureProvider.autoDispose
-    .family<Invitation?, String>((ref, space) async {
-      final response = await ref
-          .watch(authenticatedDioProvider)
-          .get<Map<String, dynamic>>('/spaces/$space/invitation');
-      final data = response.data;
-      if (data?['id'] == null) return null;
-      return Invitation(
-        data!['id'] as String,
-        DateTime.tryParse(data['expires_at'] as String? ?? '')?.toLocal(),
-      );
-    }, retry: (_, _) => null);
-
 class Space {
-  const Space(this.id, this.memberCount, this.canInvite);
+  const Space(this.id);
 
   final String id;
-  final int memberCount;
-  final bool canInvite;
-}
-
-class Invitation {
-  const Invitation(this.id, this.expiresAt);
-
-  final String id;
-  final DateTime? expiresAt;
 }

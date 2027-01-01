@@ -8,6 +8,8 @@ from app.core.database import Base
 
 
 class Invitation(Base):
+    """Retired with standalone Spaces. Kept while the table holds past invitations."""
+
     __tablename__ = "space_invitations"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)

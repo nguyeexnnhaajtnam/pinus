@@ -22,7 +22,10 @@ The approved welcome screen replaces the earlier sign-in screen. Revision `0006`
   97 Flutter tests passed, and the screen was checked on the emulator in both themes. Apple has not
   been run on an iPhone.
 - CI now lints the FastAPI service, runs its migrations both ways, and runs its tests with
-  PostgreSQL and SeaweedFS. Before this it tested only the retired NestJS code.
+  PostgreSQL and SeaweedFS.
+- The NestJS backend, its Prisma schema, `infrastructure`, and the code for standalone Spaces and
+  their invitations were removed, with the 8 tests that were already skipped. Git history keeps
+  them. No table or data changed.
 - Revision `0007` makes PostgreSQL reject a second active pairing for a person. It was applied to an
   empty database, downgraded, and applied again, and it refused a database that already had such
   pairings without changing it. The backend run passed 84 tests and skipped 8.
@@ -87,8 +90,8 @@ worked on an Android emulator against the live API.
 ## Google and Apple sign-in
 
 The branch includes `main` at `8fcde7e`. Its Flutter provider adapters now sit behind the Cherry
-Milk sign-in screen, and FastAPI verifies the identity tokens with revision `0004`. The matching
-NestJS code remains with the legacy backend. World Styles are superseded by
+Milk sign-in screen, and FastAPI verifies the identity tokens with revision `0004`. World
+Styles are superseded by
 [DEC-003](decisions/DEC-003-cherry-milk-visual-identity.md).
 
 - 53 backend tests passed with live PostgreSQL 18 and SeaweedFS. Alembic passed upgrade, downgrade
@@ -202,7 +205,7 @@ See the [database ERD](DATABASE_DESIGN.md).
 Added the FastAPI foundation, locked Python dependencies, Alembic wiring, request-scoped database
 sessions, request IDs, safe error responses, and a local PostgreSQL Compose service. Kept Flutter's
 existing navigation and networking foundations and added warm light and dark themes. The original
-NestJS source remains available. Phase 1B awaits approval and the open decisions in
+NestJS source was kept at that time. Phase 1B awaits approval and the open decisions in
 [the policy record](decisions/phase-1a-policies.md).
 
 ## Verification

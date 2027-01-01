@@ -232,7 +232,6 @@ void main() {
         await capture('02-invite-code');
 
         final invited = FakePinus(hasSpace: false)
-          ..canInvite = true
           ..invitation = {'id': 'i', 'expires_at': '2026-12-29T14:30:00'};
         await open(invited);
         await capture('03-invitation-pending');

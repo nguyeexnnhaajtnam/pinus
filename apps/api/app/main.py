@@ -27,14 +27,13 @@ from app.modules.auth.social import (
 )
 from app.modules.content.router import router as content_router
 from app.modules.content.service import InvalidContent, StaleMemory
-from app.modules.invitations.service import InvitationRateLimited, InvitationUnavailable
 from app.modules.media.router import router as media_router
 from app.modules.media.service import UploadLimit
 from app.modules.media.storage import InvalidMedia, Storage, StorageUnavailable
 from app.modules.pairing.router import router as pairing_router
 from app.modules.pairing.service import EntitlementRequired, PairingConflict
 from app.modules.spaces.router import router as space_router
-from app.modules.spaces.service import MembershipChangeUnavailable, SpaceUnavailable
+from app.modules.spaces.service import SpaceUnavailable
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -195,26 +194,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(SpaceUnavailable)
     async def unavailable(request: Request, exc: SpaceUnavailable):
         return error(request, 404, "space_not_found", "Space or request not found")
-
-    @app.exception_handler(InvitationUnavailable)
-    async def invalid_invitation(request: Request, exc: InvitationUnavailable):
-        return error(request, 404, "invitation_unavailable", "Invitation unavailable")
-
-    @app.exception_handler(InvitationRateLimited)
-    async def limited_invitation(request: Request, exc: InvitationRateLimited):
-        return error(
-            request,
-            429,
-            "invitation_rate_limited",
-            "Try again later",
-            {"Retry-After": "900"},
-        )
-
-    @app.exception_handler(MembershipChangeUnavailable)
-    async def membership_conflict(request: Request, exc: MembershipChangeUnavailable):
-        return error(
-            request, 409, "membership_conflict", "Membership change unavailable"
-        )
 
     @app.exception_handler(IntegrityError)
     async def integrity_conflict(request: Request, exc: IntegrityError):
