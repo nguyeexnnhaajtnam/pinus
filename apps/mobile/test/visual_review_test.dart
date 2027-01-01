@@ -33,6 +33,7 @@ Future<void> _loadFonts() async {
   }
   await roboto.load();
   for (final (family, files) in [
+    ('GoogleSans', ['Medium']),
     ('PinusBrand', ['Bold']),
     ('PinusText', ['Regular', 'SemiBold', 'Italic']),
   ]) {

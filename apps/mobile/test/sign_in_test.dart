@@ -79,6 +79,7 @@ void main() {
       'Life, together.',
       'Your little world for two.',
       'Continue with Google',
+      'Continue with Apple',
       'Create an account',
       'Already have an account? Sign in',
     ]) {
@@ -86,20 +87,21 @@ void main() {
     }
     expect(find.byType(PinusWordmark), findsOneWidget);
     expect(find.textContaining('unavailable'), findsNothing);
-    expect(find.textContaining('Apple'), findsNothing);
     expect(find.byType(ShellNavigation), findsNothing);
     expect(find.byType(TextField), findsNothing);
   });
 
-  testWidgets('unconfigured Google says so and sends nothing', (tester) async {
+  testWidgets('unconfigured providers say so and send nothing', (tester) async {
     _size(tester);
     final api = FakePinus();
     await tester.open(pinusApp(api, signedIn: false));
-    await tester.hit(find.text('Continue with Google'));
-    expect(
-      find.text('Google sign-in is unavailable in this build.'),
-      findsOneWidget,
-    );
+    for (final name in ['Google', 'Apple']) {
+      await tester.hit(find.text('Continue with $name'));
+      expect(
+        find.text('$name sign-in is unavailable in this build.'),
+        findsOneWidget,
+      );
+    }
     expect(api.requests, isEmpty);
   });
 

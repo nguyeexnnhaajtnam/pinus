@@ -7,7 +7,8 @@ import 'package:pinus_mobile/app/pinus_logo.dart';
 import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/features/auth/application/social_login_controller.dart';
 import 'package:pinus_mobile/features/auth/development_sign_in.dart';
-import 'package:pinus_mobile/features/auth/google_button.dart';
+import 'package:pinus_mobile/features/auth/domain/social_login.dart';
+import 'package:pinus_mobile/features/auth/provider_button.dart';
 
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
@@ -31,8 +32,8 @@ class WelcomeScreen extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const _Brand(),
-                      const SizedBox(height: 53),
-                      _Actions(locked: ref.watch(_signingInProvider)),
+                      const SizedBox(height: 44),
+                      const _Actions(),
                     ],
                   ),
                 ),
@@ -44,10 +45,6 @@ class WelcomeScreen extends ConsumerWidget {
     ),
   );
 }
-
-final _signingInProvider = Provider.autoDispose<bool>(
-  (ref) => ref.watch(socialLoginControllerProvider).loading,
-);
 
 class _Brand extends ConsumerWidget {
   const _Brand();
@@ -194,34 +191,34 @@ class _UnderlinePainter extends CustomPainter {
 }
 
 class _Actions extends ConsumerStatefulWidget {
-  const _Actions({required this.locked});
-  final bool locked;
+  const _Actions();
 
   @override
   ConsumerState<_Actions> createState() => _ActionsState();
 }
 
 class _ActionsState extends ConsumerState<_Actions> {
-  bool _askedForGoogle = false;
+  SocialLoginProvider? _asked;
 
-  void _google() {
-    setState(() => _askedForGoogle = true);
-    final social = ref.read(socialLoginControllerProvider);
-    if (!social.googleAvailable) return;
-    ref
-        .read(socialLoginControllerProvider.notifier)
-        .login(SocialLoginProvider.google);
+  void _continueWith(SocialLoginProvider provider) {
+    setState(() => _asked = provider);
+    // Does nothing when the provider is unavailable.
+    ref.read(socialLoginControllerProvider.notifier).login(provider);
   }
 
   @override
   Widget build(BuildContext context) {
-    final locked = widget.locked;
     final social = ref.watch(socialLoginControllerProvider);
-    final message =
-        social.errorMessage ??
-        (_askedForGoogle && social.checked && !social.googleAvailable
-            ? 'Google sign-in is unavailable in this build.'
-            : null);
+    final locked = social.loading;
+    final unavailable = switch (_asked) {
+      _ when !social.checked => null,
+      SocialLoginProvider.google when !social.googleAvailable => 'Google',
+      SocialLoginProvider.apple when !social.appleAvailable => 'Apple',
+      _ => null,
+    };
+    final message = unavailable == null
+        ? social.errorMessage
+        : '$unavailable sign-in is unavailable in this build.';
     final account = TextStyle(
       fontFamily: CherryMilk.brandTextFont,
       fontSize: 15.5,
@@ -235,20 +232,22 @@ class _ActionsState extends ConsumerState<_Actions> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (message != null) InlineError(message),
-          GoogleButton(loading: locked, onPressed: locked ? null : _google),
-          const SizedBox(height: 14),
+          for (final provider in SocialLoginProvider.values) ...[
+            ProviderButton(
+              provider,
+              loading: social.loadingProvider == provider,
+              onPressed: locked ? null : () => _continueWith(provider),
+            ),
+            const SizedBox(height: 12),
+          ],
           OutlinedButton(
             onPressed: locked ? null : () => context.go('/register'),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CustomPaint(
-                  size: const Size(28, 22),
-                  painter: _EnvelopePainter(CherryMilk.brandText(context)),
-                ),
-                const SizedBox(width: 30),
-                const Flexible(child: Text('Create an account')),
-              ],
+            child: WelcomeLabel(
+              icon: CustomPaint(
+                size: const Size(26, 20.4),
+                painter: _EnvelopePainter(CherryMilk.brandText(context)),
+              ),
+              text: 'Create an account',
             ),
           ),
           const SizedBox(height: 10),

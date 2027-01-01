@@ -1,7 +1,9 @@
 PinusBrand is an ASCII subset of Quicksand. PinusText is an ASCII subset of Figtree.
+GoogleSans-Medium is an ASCII subset of Google Sans, used only on the Google sign-in button.
 
 Copyright 2011 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily), with Reserved Font Name “Quicksand”.
 Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+Copyright 2025 The Google Sans Project Authors (https://github.com/googlefonts/googlesans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -62,17 +62,35 @@ abstract final class CherryMilk {
     surfaceTint: Colors.transparent,
   );
 
-  /// Google's fixed logo colors: red, blue, yellow, green.
-  static const googleMark = [
-    Color(0xFFEA4335),
-    Color(0xFF4285F4),
-    Color(0xFFFBBC05),
-    Color(0xFF34A853),
-  ];
-
-  /// The approved mockup's fill for the Google button, light to deep rose.
-  static const googleFill = [Color(0xFFFBA6B9), Color(0xFFCD5677)];
-  static const googleText = Colors.white;
+  /// The fills, labels, and borders Google and Apple allow for their buttons.
+  static ({Color fill, Color text, Color border}) provider(
+    BuildContext context, {
+    required bool google,
+  }) {
+    final onDark = Theme.of(context).brightness == Brightness.dark;
+    return switch ((google, onDark)) {
+      (true, true) => (
+        fill: Colors.white,
+        text: const Color(0xFF1F1F1F),
+        border: const Color(0xFF747775),
+      ),
+      (true, false) => (
+        fill: const Color(0xFF131314),
+        text: const Color(0xFFE3E3E3),
+        border: const Color(0xFF8E918F),
+      ),
+      (false, true) => (
+        fill: Colors.white,
+        text: Colors.black,
+        border: Colors.white,
+      ),
+      (false, false) => (
+        fill: Colors.black,
+        text: Colors.white,
+        border: Colors.black,
+      ),
+    };
+  }
 
   /// Rounded family of the brand headings, ASCII only.
   static const brandFont = 'PinusBrand';
@@ -94,6 +112,7 @@ abstract final class CherryMilk {
   static const logoShared = [Color(0xFFFCC6D0), Color(0xFFF69FB1)];
 
   /// The tile behind a person's initial, dark enough for white text.
+  static const onAvatar = Colors.white;
   static const avatarFill = [Color(0xFFC04E6E), Color(0xFF933A5A)];
 
   /// Cards on the violet or milk page.

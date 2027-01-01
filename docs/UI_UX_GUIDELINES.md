@@ -4,19 +4,20 @@ The welcome screen follows the approved mockup: two overlapping glass squircles,
 `pinus.` wordmark, fixed copy with a pen stroke under "two.", and a heart with three rays. The logo,
 wordmark, and drawings are vectors in `pinus_logo.dart` and `welcome_screen.dart`. Headings use an
 ASCII subset of Quicksand and other fixed copy uses Figtree, the closest open matches to the mockup.
-Authentication screens use pill buttons and, in the dark theme, a near-black violet page. Both come
-from `CherryMilk.authentication`.
+Authentication, pairing, Home, memory, and Settings screens use pill buttons and, in the dark theme,
+the near-black violet page `#0E0011`. Both come from `CherryMilk.authentication`.
 
 Account pages ask one question at a time. `AuthForm` centers the question and its rounded fields,
 keeps the action at the bottom above the keyboard, and enables it once the answer can be sent.
 Registration asks for email, password, and name, and Back returns to the previous answer. Pinus has
-no usernames.
+no usernames. The password is asked for once and can be shown, so there is no second field to confirm
+it.
 
 Pairing uses the same pages: inviting, waiting, and entering a code are separate, each with one main
 action. The copy button confirms on itself because a snack bar would cover the actions.
 
-The rose Google button follows the mockup. Its white label is below the WCAG AA contrast ratio, and
-Google's branding guidelines do not allow the fill. See [Authentication](AUTHENTICATION.md).
+The Google and Apple buttons follow each company's rules instead of the Cherry Milk palette. See
+[Authentication](AUTHENTICATION.md#provider-buttons).
 
 Cherry Milk is defined by the Flutter `CherryMilk` theme. Use its neutral content surfaces,
 selective cherry actions, and separate destructive styles. Keep original photo and video colors.

@@ -18,13 +18,15 @@ The approved welcome screen replaces the earlier sign-in screen. Revision `0006`
   [Captures](design/cherry-milk/android-emulator) start with `auth-`.
 - Registration was later split into email, password, and name steps and walked through again with
   a new account.
+- The welcome screen now offers Apple beside Google, and both buttons follow the companies' rules.
+  97 Flutter tests passed, and the screen was checked on the emulator in both themes. Apple has not
+  been run on an iPhone.
 - CI now lints the FastAPI service, runs its migrations both ways, and runs its tests with
   PostgreSQL and SeaweedFS. Before this it tested only the retired NestJS code.
 - A release build with `PINUS_DEV_SIGN_IN=true` contains no development sign-in text or endpoint.
 
-Real Google sign-in, email delivery through a provider, iOS, and a release signing key remain
-unverified or missing. The full list is under
-[Before production](AUTHENTICATION.md#before-production).
+Real Google and Apple sign-in, email delivery through a provider, iOS, and a release signing key
+remain unverified or missing. The full list is under [Before production](AUTHENTICATION.md#before-production).
 
 ## Phase 3.1 — Pairing
 

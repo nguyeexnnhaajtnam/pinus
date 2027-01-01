@@ -29,13 +29,19 @@ void main() {
     child: const MaterialApp(home: WelcomeScreen()),
   );
 
-  testWidgets('Google is offered and Apple is not', (tester) async {
+  testWidgets('Google and Apple are offered', (tester) async {
     await tester.pumpWidget(
-      screen(const SocialLoginState(checked: true, googleAvailable: true)),
+      screen(
+        const SocialLoginState(
+          checked: true,
+          googleAvailable: true,
+          appleAvailable: true,
+        ),
+      ),
     );
 
     expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.text('Continue with Apple'), findsNothing);
+    expect(find.text('Continue with Apple'), findsOneWidget);
     expect(find.textContaining('unavailable'), findsNothing);
   });
 
@@ -52,10 +58,15 @@ void main() {
       ),
     );
 
-    final google = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Continue with Google'),
+    final buttons = tester.widgetList<FilledButton>(find.byType(FilledButton));
+    expect(buttons.map((button) => button.onPressed), [null, null]);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(FilledButton, 'Continue with Apple'),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
     );
-    expect(google.onPressed, isNull);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 

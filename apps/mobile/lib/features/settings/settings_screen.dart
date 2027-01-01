@@ -196,7 +196,7 @@ class _Profile extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.w700,
-                    color: CherryMilk.googleText,
+                    color: CherryMilk.onAvatar,
                   ),
                 ),
               ),

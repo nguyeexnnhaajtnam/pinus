@@ -1,8 +1,9 @@
 # Authentication
 
-People sign in with Google or with an email address and password. Both end in the same `users`
-row and the same session, and neither creates a pairing or a Space. The Apple adapter and
-`POST /auth/social/apple` from the earlier social sign-in work remain, but no screen offers them.
+People sign in with Google, Apple, or an email address and password. All three end in the same
+`users` row and the same session, and none creates a pairing or a Space. Apple works only on iOS:
+Android would need Apple's web flow and a server callback, which are not built, so the button there
+says that Apple sign-in is unavailable.
 
 Code: `apps/api/app/modules/auth`, `apps/mobile/lib/features/auth`, `apps/mobile/lib/core/auth`.
 
@@ -346,16 +347,28 @@ without the address, and the person can ask for a new code.
 Use separate projects or clients for development and production. Client IDs are not secrets, and
 this flow uses no client secret.
 
-The button uses the rose fill from the approved mockup. Google's
-[branding guidelines](https://developers.google.com/identity/branding-guidelines) allow only their
-own white, black, and gray fills, so Google may reject it when it reviews the app. The fill and
-label colors are `googleFill` and `googleText` in `cherry_milk.dart`.
+## Apple setup
+
+1. In Apple Developer, enable Sign in with Apple for the App ID `com.pinus.pinusMobile`. The
+   entitlement is already in the iOS project.
+2. Configure both sides:
+   - API: `PINUS_APPLE_AUDIENCES=["com.pinus.pinusMobile"]`
+   - Flutter: `--dart-define=ENABLE_APPLE_SIGN_IN=true`
+
+## Provider buttons
+
+`ProviderButton` follows the [Google](https://developers.google.com/identity/branding-guidelines)
+and [Apple](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple) rules.
+Do not recolor the logos or reword the labels. Both buttons have the same size, and both are white
+on the dark page and black on the light one. Their colors are `CherryMilk.provider`. The Google logo
+is the official image, and its label uses Google Sans.
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
 | "Google sign-in is unavailable in this build" | `GOOGLE_SERVER_CLIENT_ID` is missing from the build |
+| "Apple sign-in is unavailable in this build" | The app is not on iOS, or `ENABLE_APPLE_SIGN_IN` is missing from the build |
 | Google's account sheet closes or fails on Android | Package name and SHA-1 of the installed build's key |
 | Google returns 401 | `PINUS_GOOGLE_AUDIENCES` must contain the web client ID |
 | Email endpoints return 404 | SMTP settings are missing |
@@ -364,12 +377,13 @@ label colors are `googleFill` and `googleText` in `cherry_milk.dart`.
 
 ## Before production
 
-- A Google button that meets the branding guidelines.
-- Real Google sign-in on Android and iOS. Automated tests sign tokens with a local key.
+- Real Google sign-in on Android and iOS, and real Apple sign-in on an iPhone. Automated tests sign
+  tokens with a local key.
+- Apple sign-in on Android, or a decision to hide its button there.
 - An email provider, verified domain, and a delivery test.
 - A release signing key. The Android release build still uses the debug key.
 - HTTPS termination and rate limits at the edge.
 - Terms of Service, Privacy Policy, and account deletion, which app stores require.
-- App Store guideline 4.8 on login services. An app offering Google generally needs an equivalent
-  privacy-focused option such as Sign in with Apple. Decide this before submitting.
+- App Store guideline 4.8 on login services. Sign in with Apple is meant to satisfy it, so it must
+  work in the submitted build.
 - Account linking, a compromised-password check, and a session list.

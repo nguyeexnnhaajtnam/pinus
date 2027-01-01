@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:pinus_mobile/features/auth/domain/social_login.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
@@ -16,7 +17,12 @@ class AppleProviderCancelled implements Exception {
 
 class AppleSdkProviderClient implements AppleProviderClient {
   @override
-  Future<bool> isAvailable() => SignInWithApple.isAvailable();
+  Future<bool> isAvailable() async =>
+      // Android needs Apple's web flow and a server callback, which do not
+      // exist yet.
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      await SignInWithApple.isAvailable();
 
   @override
   Future<String?> authenticate(String hashedNonce) async {

@@ -57,7 +57,7 @@ The Shared Space uses a Living Canvas model: Map is the primary canvas, and Pin 
 
 The following are not approved merely because they appear in a visual reference:
 
-- Email/password, username/password, phone OTP, registration links, or password recovery. Current sign-in is Google and Apple only.
+- Username/password, phone OTP, or registration links. Current sign-in is Google, Apple, and email with a password.
 - End-to-end encryption wording or any absolute privacy/security promise not established by an approved security decision.
 - Exact sampled colors, font family, logo artwork, illustrations, photographs, map style, component dimensions, or navigation implementation.
 - Exact profile fields such as birthday, nickname, email display, or partner-visible data unless approved by the relevant product specification.

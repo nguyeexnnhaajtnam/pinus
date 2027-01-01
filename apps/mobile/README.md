@@ -27,7 +27,7 @@ The authenticated Dio client attaches access tokens only to protected endpoints.
 
 - Google: register the existing Android package `com.pinus.pinus_mobile` and iOS bundle `com.pinus.pinusMobile` in the provider console. Pass the Web OAuth client ID as `GOOGLE_SERVER_CLIENT_ID`; the backend must list that same value in `PINUS_GOOGLE_AUDIENCES`. Keep downloaded platform configuration and provider credentials out of Git.
 - Apple: enable Sign in with Apple for `com.pinus.pinusMobile`. The repository includes the non-secret entitlement. Set `ENABLE_APPLE_SIGN_IN=true` for an Apple-capable build and include the bundle/service identifier in backend `PINUS_APPLE_AUDIENCES`.
-- Apple login is intentionally iOS-only in this change. Provider availability is checked at runtime, so unsupported simulators/devices hide that action without blocking Google.
+- Apple login is intentionally iOS-only in this change. Provider availability is checked at runtime, so the button on unsupported devices says that Apple sign-in is unavailable without blocking Google.
 - Google/Apple identity tokens and the Apple raw nonce live only for the login exchange. The app stores only the returned Pinus access/refresh tokens in secure storage.
 
 Use a physical device when a simulator lacks provider account/keychain support. Cancellation returns to idle without an error. A provider or backend failure keeps any existing Pinus credentials and displays a sanitized retryable message.
