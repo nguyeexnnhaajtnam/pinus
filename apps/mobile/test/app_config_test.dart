@@ -45,6 +45,11 @@ void main() {
       tiles: 'https://tiles.test/t.json',
       glyphs: glyphs,
     ));
+    expect(config('', '').showMapTilerLogo, isFalse);
+    expect(
+      config('https://api.maptiler.com/t.json?key=k', glyphs).showMapTilerLogo,
+      isTrue,
+    );
     for (final (tiles, glyphs) in [
       ('https://tiles.test/t.json', ''),
       ('http://tiles.test/t.json', glyphs),

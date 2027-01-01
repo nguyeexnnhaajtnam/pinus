@@ -73,6 +73,7 @@ flutter:
 
   assets:
     - assets/images/google.png
+    - assets/images/maptiler.png
 
   # Quicksand, Figtree, and Google Sans, reduced to ASCII for fixed copy when
   # signing in.

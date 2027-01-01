@@ -31,7 +31,7 @@ The map uses the public [OpenFreeMap](https://openfreemap.org) tiles, which need
 - `MAP_GLYPHS_URL`: fonts with `Noto Sans Regular` and `Noto Sans Bold`, for MapTiler `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=YOUR_KEY`.
 - `MAP_ATTRIBUTION`: the credit shown on the map, for MapTiler `© MapTiler © OpenStreetMap contributors`. It defaults to `© OpenStreetMap contributors`.
 
-Keep the key out of Git. It is readable in a built app, so restrict it in the provider's console. Check the provider's plan before release: some also require links in the credit or their logo on the map, which the app does not show yet.
+Keep the key out of Git. It is readable in a built app, so restrict it in the provider's console. For MapTiler, set the key's allowed user agent to `com.pinus`, which Android sends; this is not verified on iOS. The MapTiler logo appears by itself.
 
 The app asks for the location when the map is first opened. The position is used only while the app is open, and is never sent to the Pinus API unless it is saved as the place of a memory.
 

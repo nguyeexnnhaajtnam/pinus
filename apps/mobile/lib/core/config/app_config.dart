@@ -27,6 +27,10 @@ class AppConfig {
   /// Who made the map, shown on it as tile licenses require.
   final String mapAttribution;
 
+  /// MapTiler asks for its logo on the map.
+  bool get showMapTilerLogo =>
+      Uri.tryParse(mapTiles.tiles)?.host == 'api.maptiler.com';
+
   factory AppConfig.fromEnvironment() => AppConfig.fromRaw(
     const String.fromEnvironment('API_BASE_URL'),
     googleServerClientId: const String.fromEnvironment(

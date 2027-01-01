@@ -65,52 +65,85 @@ class PinMap extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colors = CherryMilk.map(theme.brightness);
     return Stack(
       children: [
         Positioned.fill(child: ref.watch(pinMapRendererProvider)(this)),
-        Positioned(
-          top: 0,
-          left: 8,
-          right: 72,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Semantics(
-              link: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => launchUrl(
-                  Uri.parse('https://www.openstreetmap.org/copyright'),
-                  mode: LaunchMode.externalApplication,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: colors.land.withValues(alpha: 0.85),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        ref.watch(appConfigProvider).mapAttribution,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10,
-                          letterSpacing: 0,
-                          color: colors.label,
-                        ),
-                      ),
+        Positioned(top: 0, left: 8, right: 72, child: _credits(context, ref)),
+      ],
+    );
+  }
+
+  Widget _credits(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = CherryMilk.map(theme.brightness);
+    final config = ref.watch(appConfigProvider);
+    Widget link(String page, {String? label, required Widget child}) =>
+        Semantics(
+          link: true,
+          label: label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => launchUrl(
+              Uri.parse(page),
+              mode: LaunchMode.externalApplication,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: Center(widthFactor: 1, heightFactor: 1, child: child),
+            ),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          children: [
+            // Each owner links to its own terms.
+            for (final owner in config.mapAttribution.split(
+              RegExp(r'\s+(?=©)'),
+            ))
+              link(
+                owner.contains('MapTiler')
+                    ? 'https://www.maptiler.com/copyright/'
+                    : owner.contains('OpenFreeMap')
+                    ? 'https://openfreemap.org'
+                    : 'https://www.openstreetmap.org/copyright',
+                child: Container(
+                  margin: const EdgeInsets.only(left: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: colors.land.withValues(alpha: 0.85),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    owner,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      letterSpacing: 0,
+                      color: colors.label,
                     ),
                   ),
                 ),
               ),
+          ],
+        ),
+        if (config.showMapTilerLogo)
+          link(
+            'https://www.maptiler.com',
+            label: 'MapTiler',
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Image.asset(
+                'assets/images/maptiler.png',
+                width: 67,
+                height: 20,
+                excludeFromSemantics: true,
+              ),
             ),
           ),
-        ),
       ],
     );
   }

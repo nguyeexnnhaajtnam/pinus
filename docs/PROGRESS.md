@@ -117,7 +117,8 @@ from the map. The camera and selection stay when switching views and after savin
 - On an Android emulator with the live API and made-up places, in both themes: groups opening on
   tap, several memories at one place, pin selection, the list, choosing a place and saving it,
   switching views, and restarting without a network, with tiles that were already stored.
-- Tiles come from OpenFreeMap. The map asks for the location when first opened, starts there, and
+- Tiles come from MapTiler when a key is configured, with its logo and credits, and otherwise from
+  OpenFreeMap. Both were checked on the emulator. The map asks for the location when first opened, starts there, and
   marks the person. The permission dialog, the marker, and choosing the current place were checked on
   the emulator with its built-in position. Refusal is covered by tests only.
 
