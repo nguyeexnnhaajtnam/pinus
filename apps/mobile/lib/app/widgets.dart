@@ -74,6 +74,35 @@ class StatusView extends StatelessWidget {
   }
 }
 
+/// The bar of a page opened above Home: a round button and a centered title.
+class PageBar extends StatelessWidget implements PreferredSizeWidget {
+  const PageBar({super.key, required this.title, required this.leading});
+  final String title;
+  final Widget leading;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    toolbarHeight: 64,
+    centerTitle: true,
+    leadingWidth: 64,
+    leading: Padding(
+      padding: const EdgeInsets.only(left: 16),
+      child: Center(child: leading),
+    ),
+    title: Text(
+      title,
+      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+        fontFamily: CherryMilk.brandFont,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0,
+      ),
+    ),
+  );
+}
+
 /// The title at the top of Map and Space.
 class ViewTitle extends StatelessWidget {
   const ViewTitle(this.text, {super.key});

@@ -50,7 +50,10 @@ void main() {
       await tester.tap(find.byTooltip('New memory'));
       await tester.pumpAndSettle();
       await _accessible(tester);
-      await tester.tapAt(const Offset(200, 20));
+      await tester.tap(find.text('Add a location'));
+      await tester.pumpAndSettle();
+      await _accessible(tester);
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('Settings'));

@@ -95,6 +95,27 @@ void main() {
     expect(api.saves.single['body'], 'New note');
   });
 
+  testWidgets('composer asks for a location only when wanted', (tester) async {
+    final api = _ContentDouble();
+    await tester.pumpWidget(_host(api));
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.tap(find.text('Add a location'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(1), 'Da Lat');
+    await tester.enterText(fields.at(2), '11.94');
+    await tester.enterText(fields.at(3), '108.44');
+    await tester.tap(find.text('Save memory'));
+    await tester.pumpAndSettle();
+    expect(api.saves.single['location'], {
+      'latitude': 11.94,
+      'longitude': 108.44,
+      'place_name': 'Da Lat',
+    });
+  });
+
   testWidgets(
     'editing retains the draft after a conflict and deletion refreshes the feed',
     (tester) async {

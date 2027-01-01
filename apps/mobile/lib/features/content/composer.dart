@@ -4,8 +4,10 @@ import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pinus_mobile/app/cherry_milk.dart';
 import 'package:pinus_mobile/app/squircle.dart';
 import 'package:pinus_mobile/app/widgets.dart';
+import 'package:pinus_mobile/features/auth/auth_form.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
 import 'package:pinus_mobile/features/content/memory_media.dart';
 
@@ -13,12 +15,11 @@ Future<bool?> showComposer(
   BuildContext context,
   String space, {
   Map<String, dynamic>? memory,
-}) => showModalBottomSheet<bool>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  builder: (context) => _Composer(space, memory),
+}) => Navigator.of(context).push(
+  MaterialPageRoute<bool>(
+    fullscreenDialog: true,
+    builder: (context) => _Composer(space, memory),
+  ),
 );
 
 class _DraftAttachment {
@@ -49,6 +50,7 @@ class _ComposerState extends ConsumerState<_Composer> {
   late final TextEditingController _lon;
   late final TextEditingController _place;
   late final List<_DraftAttachment> _attachments;
+  late bool _locating;
   int? _version;
   CancelToken? _cancel;
   double? _progress;
@@ -62,6 +64,7 @@ class _ComposerState extends ConsumerState<_Composer> {
     super.initState();
     final memory = widget.memory;
     final location = memory?['location'] as Map?;
+    _locating = location != null;
     _version = memory?['version'] as int?;
     _body = TextEditingController(text: memory?['body'] as String?);
     _lat = TextEditingController(text: location?['latitude']?.toString());
@@ -240,123 +243,304 @@ class _ComposerState extends ConsumerState<_Composer> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: CherryMilk.authentication(Theme.of(context)),
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     final busy = _cancel != null || _reloading;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+    return Scaffold(
+      appBar: PageBar(
+        title: widget.memory == null ? 'New memory' : 'Edit memory',
+        leading: IconButton(
+          tooltip: 'Close',
+          style: roundButtonStyle(context),
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  widget.memory == null ? 'New memory' : 'Edit memory',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 16),
-                for (final attachment in _attachments)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: _preview(attachment),
-                    title: Text(
-                      attachment.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Remove attachment',
-                      icon: const Icon(Icons.close),
-                      onPressed: busy
-                          ? null
-                          : () =>
-                                setState(() => _attachments.remove(attachment)),
-                    ),
-                  ),
-                if (_attachments.isNotEmpty) const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: busy ? null : _pick,
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: const Text('Select photos or videos'),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _body,
-                  enabled: !busy,
-                  minLines: 3,
-                  maxLines: 6,
-                  maxLength: 20000,
-                  buildCounter: _counter,
-                  decoration: const InputDecoration(
-                    labelText: 'Note',
-                    alignLabelWithHint: true,
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    children: [
+                      if (_attachments.isEmpty)
+                        _addMedia(context, busy)
+                      else
+                        _mediaGrid(context, busy),
+                      const SizedBox(height: 12),
+                      _field(
+                        context,
+                        controller: _body,
+                        label: 'Write a note',
+                        enabled: !busy,
+                        minLines: 4,
+                        maxLines: 8,
+                        maxLength: 20000,
+                      ),
+                      const SizedBox(height: 12),
+                      if (_locating)
+                        ..._locationFields(context, busy)
+                      else
+                        _addLocation(context, busy),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'Location (optional)',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _place,
-                  enabled: !busy,
-                  maxLength: 240,
-                  buildCounter: _counter,
-                  decoration: const InputDecoration(labelText: 'Place name'),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: _coordinate(_lat, 'Latitude', busy)),
-                    const SizedBox(width: 12),
-                    Expanded(child: _coordinate(_lon, 'Longitude', busy)),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_error case final error?) InlineError(error),
+                      if (_conflict)
+                        TextButton(
+                          onPressed: busy ? null : _rebase,
+                          child: const Text('Use current version'),
+                        ),
+                      if (_uploading) ...[
+                        LinearProgressIndicator(
+                          value: _progress,
+                          borderRadius: BorderRadius.circular(2),
+                          semanticsLabel: 'Uploading',
+                        ),
+                        TextButton(
+                          onPressed: () => _cancel?.cancel(),
+                          child: const Text('Cancel upload'),
+                        ),
+                      ],
+                      PrimaryAction(
+                        label: _error == null ? 'Save memory' : 'Retry save',
+                        icon: Icons.check_rounded,
+                        busy: busy,
+                        onPressed: _conflict ? null : _save,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_error case final error?) InlineError(error),
-                  if (_conflict)
-                    TextButton(
-                      onPressed: busy ? null : _rebase,
-                      child: const Text('Use current version'),
-                    ),
-                  if (busy)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: LinearProgressIndicator(
-                        value: _progress,
-                        semanticsLabel: _uploading ? 'Uploading' : 'Saving',
-                      ),
-                    ),
-                  if (_uploading)
-                    TextButton(
-                      onPressed: () => _cancel?.cancel(),
-                      child: const Text('Cancel upload'),
-                    ),
-                  FilledButton(
-                    onPressed: busy || _conflict ? null : _save,
-                    child: Text(_error == null ? 'Save memory' : 'Retry save'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _addMedia(BuildContext context, bool busy) {
+    final theme = Theme.of(context);
+    return _panel(
+      context,
+      onTap: busy ? null : _pick,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 44),
+        child: Column(
+          children: [
+            Icon(
+              Icons.add_photo_alternate_outlined,
+              size: 40,
+              color: CherryMilk.accent(context),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Add photos or videos',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The same three columns as Space, ending with a tile that adds more.
+  Widget _mediaGrid(BuildContext context, bool busy) => GridView.count(
+    crossAxisCount: 3,
+    mainAxisSpacing: 12,
+    crossAxisSpacing: 12,
+    shrinkWrap: true,
+    primary: false,
+    padding: EdgeInsets.zero,
+    children: [
+      for (final attachment in _attachments) _mediaTile(attachment, busy),
+      SquircleClip(
+        child: Material(
+          color: CherryMilk.panel(context),
+          child: IconButton(
+            tooltip: 'Add photos or videos',
+            onPressed: busy ? null : _pick,
+            icon: const Icon(Icons.add_rounded, size: 32),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _mediaTile(_DraftAttachment attachment, bool busy) {
+    final colors = Theme.of(context).colorScheme;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Semantics(
+          image: true,
+          label: attachment.label,
+          child: SquircleClip(
+            child: ColoredBox(
+              color: colors.surfaceContainerHighest,
+              child: _preview(attachment),
+            ),
+          ),
+        ),
+        Align(
+          alignment: Alignment.topRight,
+          child: IconButton(
+            tooltip: 'Remove attachment',
+            padding: EdgeInsets.zero,
+            onPressed: busy
+                ? null
+                : () => setState(() => _attachments.remove(attachment)),
+            icon: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: colors.surface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: colors.onSurface,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _addLocation(BuildContext context, bool busy) {
+    final theme = Theme.of(context);
+    return _panel(
+      context,
+      onTap: busy ? null : () => setState(() => _locating = true),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(Icons.place_outlined, color: CherryMilk.accent(context)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text('Add a location', style: theme.textTheme.titleMedium),
+            ),
+            Icon(Icons.add_rounded, color: theme.colorScheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _locationFields(BuildContext context, bool busy) {
+    Widget coordinate(
+      TextEditingController controller,
+      String label,
+      String prefix,
+    ) => Expanded(
+      child: _field(
+        context,
+        controller: controller,
+        label: label,
+        prefix: prefix,
+        enabled: !busy,
+        keyboardType: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: true,
+        ),
+      ),
+    );
+    return [
+      _field(
+        context,
+        controller: _place,
+        label: 'Place name',
+        enabled: !busy,
+        maxLength: 240,
+      ),
+      const SizedBox(height: 12),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          coordinate(_lat, 'Latitude', 'Lat '),
+          const SizedBox(width: 12),
+          coordinate(_lon, 'Longitude', 'Long '),
+        ],
+      ),
+    ];
+  }
+
+  Widget _panel(
+    BuildContext context, {
+    required VoidCallback? onTap,
+    required Widget child,
+  }) => Semantics(
+    button: true,
+    child: Material(
+      color: CherryMilk.panel(context),
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, child: child),
+    ),
+  );
+
+  Widget _field(
+    BuildContext context, {
+    required TextEditingController controller,
+    required String label,
+
+    /// Names a short value once it replaces the label.
+    String? prefix,
+    required bool enabled,
+    int? minLines,
+    int maxLines = 1,
+    int? maxLength,
+    TextInputType? keyboardType,
+  }) => Semantics(
+    label: label,
+    child: ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => TextField(
+        controller: controller,
+        enabled: enabled,
+        minLines: minLines,
+        maxLines: maxLines,
+        maxLength: maxLength,
+        keyboardType: keyboardType,
+        textCapitalization: TextCapitalization.sentences,
+        buildCounter: _counter,
+        decoration: InputDecoration(
+          fillColor: CherryMilk.panel(context),
+          prefixText: controller.text.isEmpty ? null : prefix,
+          prefixStyle: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          hint: ExcludeSemantics(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// Shows the counter only near the limit.
   Widget? _counter(
@@ -370,43 +554,24 @@ class _ComposerState extends ConsumerState<_Composer> {
 
   Widget _preview(_DraftAttachment attachment) {
     const placeholder = Icon(Icons.image_outlined);
-    return SizedBox.square(
-      dimension: 48,
-      child: SquircleClip(
-        child: switch (attachment) {
-          _DraftAttachment(saved: final asset?) => MemoryMedia(
-            space: widget.space,
-            asset: asset,
-            controls: MediaControls.none,
-          ),
-          _DraftAttachment(preview: final bytes?) => FutureBuilder(
-            future: bytes,
-            builder: (context, snapshot) => snapshot.hasData
-                ? Image.memory(
-                    snapshot.data!,
-                    fit: BoxFit.cover,
-                    cacheWidth: 144,
-                    errorBuilder: (_, _, _) => placeholder,
-                  )
-                : placeholder,
-          ),
-          _ => const Icon(Icons.videocam_outlined),
-        },
+    return switch (attachment) {
+      _DraftAttachment(saved: final asset?) => MemoryMedia(
+        space: widget.space,
+        asset: asset,
+        controls: MediaControls.none,
       ),
-    );
+      _DraftAttachment(preview: final bytes?) => FutureBuilder(
+        future: bytes,
+        builder: (context, snapshot) => snapshot.hasData
+            ? Image.memory(
+                snapshot.data!,
+                fit: BoxFit.cover,
+                cacheWidth: 480,
+                errorBuilder: (_, _, _) => placeholder,
+              )
+            : placeholder,
+      ),
+      _ => const Icon(Icons.videocam_outlined),
+    };
   }
-
-  Widget _coordinate(
-    TextEditingController controller,
-    String label,
-    bool busy,
-  ) => TextField(
-    controller: controller,
-    enabled: !busy,
-    keyboardType: const TextInputType.numberWithOptions(
-      decimal: true,
-      signed: true,
-    ),
-    decoration: InputDecoration(labelText: label),
-  );
 }

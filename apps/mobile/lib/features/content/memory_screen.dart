@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pinus_mobile/app/cherry_milk.dart';
 import 'package:pinus_mobile/app/widgets.dart';
+import 'package:pinus_mobile/features/auth/auth_form.dart';
 import 'package:pinus_mobile/features/content/composer.dart';
 import 'package:pinus_mobile/features/content/content_api.dart';
 import 'package:pinus_mobile/features/content/memory_media.dart';
@@ -169,11 +170,16 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: CherryMilk.authentication(Theme.of(context)),
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     final row = _row;
     final date = row == null ? null : memoryDate(context, row);
     return Scaffold(
-      appBar: AppBar(title: const Text('Memory')),
+      appBar: const PageBar(title: 'Memory', leading: RoundBackButton()),
       body: _error != null
           ? Center(
               child: StatusView(
@@ -190,22 +196,25 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 for (final asset in memoryMedia(row))
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: AspectRatio(
-                      aspectRatio: MemoryMedia.aspectRatio(asset),
-                      child: MemoryMedia(
-                        space: widget.space,
-                        asset: asset,
-                        original: true,
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: AspectRatio(
+                        aspectRatio: MemoryMedia.aspectRatio(asset),
+                        child: MemoryMedia(
+                          space: widget.space,
+                          asset: asset,
+                          original: true,
+                        ),
                       ),
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -235,7 +244,7 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
           ? null
           : SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: Row(
                   children: [
                     Expanded(
@@ -246,11 +255,21 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    TextButton.icon(
-                      style: CherryMilk.destructive(context),
-                      onPressed: _working ? null : _delete,
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Delete'),
+                    Expanded(
+                      child: TextButton.icon(
+                        style: CherryMilk.destructive(context).copyWith(
+                          shape: const WidgetStatePropertyAll(StadiumBorder()),
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size(48, 52),
+                          ),
+                          textStyle: Theme.of(
+                            context,
+                          ).outlinedButtonTheme.style?.textStyle,
+                        ),
+                        onPressed: _working ? null : _delete,
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('Delete'),
+                      ),
                     ),
                   ],
                 ),

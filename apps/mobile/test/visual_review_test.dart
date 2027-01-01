@@ -251,6 +251,7 @@ void main() {
 
         await open(_filled(imageRoot));
         await tap(find.byTooltip('New memory'));
+        await capture('08-composer-new');
         await tap(find.text('Save memory'));
         await capture('09-composer-error');
 

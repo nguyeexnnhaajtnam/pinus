@@ -23,6 +23,9 @@ selective cherry actions, and separate destructive styles. Keep original photo a
 Settings uses the same page: the person's initial and name, then grouped cards for Appearance, Space
 (only when paired), and Account. Appearance is three tiles; the chosen one has an accent outline.
 
+New memory and Edit memory are one full page: media tiles, a note, and a location that stays closed
+until it is wanted. Memory shows rounded media, then the date, note, and place.
+
 The existing squircle grid, Map shell, creator action, memory details, and settings share the theme.
 
 After sign-in an unpaired user sees pairing onboarding. The protected shell appears after
