@@ -90,12 +90,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final mine = pair['requested_by_me'] == true;
     final name = ref.watch(displayNameProvider).value;
     return [
-      const Row(
+      Row(
         children: [
-          RoundBackButton(),
-          Expanded(child: AuthHeading('Settings')),
+          const RoundBackButton(),
+          // One word, which larger text would break in the middle.
+          Expanded(
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.4,
+              child: const AuthHeading('Settings'),
+            ),
+          ),
           // Balances the back button so the title stays centered.
-          SizedBox(width: 48),
+          const SizedBox(width: 48),
         ],
       ),
       const SizedBox(height: 28),

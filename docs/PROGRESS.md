@@ -14,11 +14,16 @@ steps and timings, and the [security model](SECURITY_MODEL.md#checks-by-threat) 
 - The media cleanup command now continues until nothing is left, not only for 100 uploads.
 - An Android release build without the release key is unsigned. One with a throwaway key carried
   that key. Android backup excludes the app's data.
-- 92 backend and 112 Flutter tests passed. On an Android emulator with the new API, the app kept its
-  session and showed Space and Map.
+- At the largest Android text size, on a small phone and sideways, every signed-in screen now fits or
+  scrolls. Titles and coordinates are no longer cut off, buttons keep their margins, and headings are
+  marked for screen readers. `accessibility_test.dart` walks through the screens.
+- 92 backend and 114 Flutter tests passed. On an Android emulator with the new API, the app kept its
+  session and showed Space and Map. The largest text size was checked there too.
 
-Not checked: the image, which only CI builds; any real host, provider, or release key; iOS; and
-physical devices. The open decisions are listed in [Deployment](DEPLOYMENT.md#decisions-before-release).
+CI builds the image, migrates a database with it, and starts it.
+
+Not checked: any real host, provider, or release key; TalkBack and VoiceOver; iOS; and physical
+devices. Sideways with the largest text, the card of a chosen place covers part of the map buttons. The open decisions are listed in [Deployment](DEPLOYMENT.md#decisions-before-release).
 
 ## Production authentication foundation
 

@@ -64,14 +64,15 @@ class _TextTile extends StatelessWidget {
       color: theme.colorScheme.onSurface,
       height: 1.3,
     );
+    // The tile is a small preview, so its text grows only a little. Opening it
+    // shows the text at full size.
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
     return LayoutBuilder(
       builder: (context, constraints) {
         // The curve narrows the corners, so text stays in the middle.
         final inset = constraints.maxWidth * 0.14;
         final icon = isPlace ? 24.0 : 0.0;
-        final line =
-            MediaQuery.textScalerOf(context).scale(style.fontSize!) *
-            style.height!;
+        final line = scaler.scale(style.fontSize!) * style.height!;
         final lines = ((constraints.maxHeight - inset * 2 - icon) / line)
             .floor()
             .clamp(1, 5);
@@ -92,6 +93,7 @@ class _TextTile extends StatelessWidget {
               Flexible(
                 child: Text(
                   text,
+                  textScaler: scaler,
                   maxLines: lines,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,

@@ -89,9 +89,12 @@ class _MemoryFeedState extends ConsumerState<MemoryFeed> {
                     top: index == 0 ? 8 : 28,
                     bottom: 16,
                   ),
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
                 ),
               ),

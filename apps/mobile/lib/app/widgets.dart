@@ -93,12 +93,16 @@ class PageBar extends StatelessWidget implements PreferredSizeWidget {
       padding: const EdgeInsets.only(left: 16),
       child: Center(child: leading),
     ),
-    title: Text(
-      title,
-      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-        fontFamily: CherryMilk.brandFont,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0,
+    // The bar has one line, so a long title shrinks instead of being cut off.
+    title: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          fontFamily: CherryMilk.brandFont,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0,
+        ),
       ),
     ),
   );
@@ -112,11 +116,14 @@ class ViewTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-    child: Text(
-      text,
-      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-        fontFamily: CherryMilk.brandFont,
-        fontWeight: FontWeight.w700,
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+          fontFamily: CherryMilk.brandFont,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );

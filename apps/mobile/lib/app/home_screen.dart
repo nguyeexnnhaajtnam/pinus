@@ -87,11 +87,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       loading: () => const _Loading(),
       error: (error, _) => Scaffold(
         body: Center(
-          child: StatusView(
-            icon: Icons.cloud_off_outlined,
-            title: 'Your Space could not be opened',
-            message: describeRequestError(error),
-            onRetry: _refresh,
+          // Large text can be taller than the screen.
+          child: SingleChildScrollView(
+            child: SafeArea(
+              child: StatusView(
+                icon: Icons.cloud_off_outlined,
+                title: 'Your Space could not be opened',
+                message: describeRequestError(error),
+                onRetry: _refresh,
+              ),
+            ),
           ),
         ),
       ),

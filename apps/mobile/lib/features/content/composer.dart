@@ -486,19 +486,19 @@ class _ComposerState extends ConsumerState<_Composer> {
       TextEditingController controller,
       String label,
       String prefix,
-    ) => Expanded(
-      child: _field(
-        context,
-        controller: controller,
-        label: label,
-        prefix: prefix,
-        enabled: !busy,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-          signed: true,
-        ),
+    ) => _field(
+      context,
+      controller: controller,
+      label: label,
+      prefix: prefix,
+      enabled: !busy,
+      keyboardType: const TextInputType.numberWithOptions(
+        decimal: true,
+        signed: true,
       ),
     );
+    final latitude = coordinate(_lat, 'Latitude', 'Lat ');
+    final longitude = coordinate(_lon, 'Longitude', 'Long ');
     return [
       _row(
         context,
@@ -516,13 +516,23 @@ class _ComposerState extends ConsumerState<_Composer> {
         maxLength: 240,
       ),
       const SizedBox(height: 12),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          coordinate(_lat, 'Latitude', 'Lat '),
-          const SizedBox(width: 12),
-          coordinate(_lon, 'Longitude', 'Long '),
-        ],
+      LayoutBuilder(
+        builder: (context, constraints) {
+          // Side by side only if a full coordinate and the padding fit in half.
+          // Scales the font size itself, since Android enlarges big sizes less.
+          final needed = MediaQuery.textScalerOf(context).scale(16) * 8 + 40;
+          return (constraints.maxWidth - 12) / 2 < needed
+              ? Column(
+                  children: [latitude, const SizedBox(height: 12), longitude],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: latitude),
+                    const SizedBox(width: 12),
+                    Expanded(child: longitude),
+                  ],
+                );
+        },
       ),
     ];
   }

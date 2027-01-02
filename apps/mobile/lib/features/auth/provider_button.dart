@@ -32,7 +32,7 @@ class ProviderButton extends StatelessWidget {
         foregroundColor: look.text,
         disabledForegroundColor: look.text,
         side: BorderSide(color: look.border),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         textStyle: TextStyle(
           // Apple asks for the system font, which Material names per platform.
           fontFamily: google

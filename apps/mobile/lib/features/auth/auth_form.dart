@@ -234,6 +234,9 @@ class PrimaryAction extends StatelessWidget {
       ),
       child: FilledButton(
         onPressed: enabled ? onPressed : null,
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        ),
         child: busy
             ? SizedBox.square(
                 dimension: 20,
@@ -246,7 +249,7 @@ class PrimaryAction extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Flexible(child: Text(label)),
+                  Flexible(child: Text(label, textAlign: TextAlign.center)),
                   const SizedBox(width: 12),
                   Icon(icon, size: 22),
                 ],
