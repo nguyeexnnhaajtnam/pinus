@@ -85,8 +85,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return state.when(
       skipLoadingOnReload: known,
       loading: () => const _Loading(),
-      error: (error, _) => Scaffold(
-        body: Center(
+      error: (error, _) => _Status(
+        child: Center(
           // Large text can be taller than the screen.
           child: SingleChildScrollView(
             child: SafeArea(
@@ -111,10 +111,22 @@ class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-    body: Center(
+  Widget build(BuildContext context) => const _Status(
+    child: Center(
       child: CircularProgressIndicator(semanticsLabel: 'Opening Pinus'),
     ),
+  );
+}
+
+/// A whole page on the same background as the screens around it.
+class _Status extends StatelessWidget {
+  const _Status({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: CherryMilk.authentication(Theme.of(context)),
+    child: Scaffold(body: child),
   );
 }
 
@@ -142,7 +154,7 @@ class _ShellState extends State<_Shell> {
           toolbarHeight: 64,
           title: const PinusWordmark(width: 84),
           actions: [
-            const MemberAvatars(),
+            MemberAvatars(widget.space.id),
             const SizedBox(width: 12),
             IconButton(
               tooltip: 'Settings',

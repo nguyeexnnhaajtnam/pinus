@@ -3,7 +3,13 @@
 The welcome screen follows the approved mockup: two overlapping glass squircles, the lowercase
 `pinus.` wordmark, fixed copy with a pen stroke under "two.", and a heart with three rays. The logo,
 wordmark, and drawings are vectors in `pinus_logo.dart` and `welcome_screen.dart`. Headings use an
-ASCII subset of Quicksand and other fixed copy uses Figtree, the closest open matches to the mockup.
+ASCII subset of Quicksand, the closest open match to the mockup. All other text uses Plus Jakarta Sans
+with no letter spacing, which covers names and notes in Vietnamese. Only the Google and Apple buttons
+keep the fonts those companies ask for.
+
+`confirm` asks before anything that is hard to undo: a short question, one sentence on what happens, a
+filled button that names the action, and Cancel below it.
+
 Authentication, pairing, Home, memory, and Settings screens use pill buttons and, in the dark theme,
 the near-black violet page `#0E0011`. Both come from `CherryMilk.authentication`.
 

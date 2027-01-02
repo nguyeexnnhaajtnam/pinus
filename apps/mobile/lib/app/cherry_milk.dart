@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// The only place brand colors are defined. Widgets read them from the theme.
@@ -95,7 +96,7 @@ abstract final class CherryMilk {
   /// Rounded family of the brand headings, ASCII only.
   static const brandFont = 'PinusBrand';
 
-  /// Text family of the authentication screens' fixed copy, ASCII only.
+  /// Text family of the whole app. Covers names and notes in Vietnamese.
   static const brandTextFont = 'PinusText';
 
   /// The logo's back and front shapes, and the light where they overlap.
@@ -148,6 +149,12 @@ abstract final class CherryMilk {
         : light.surface;
   }
 
+  /// Behind a memory without media, and while media loads.
+  static Color tile(BuildContext context) => Color.alphaBlend(
+    accent(context).withValues(alpha: 0.15),
+    Theme.of(context).scaffoldBackgroundColor,
+  );
+
   /// Pink details on the authentication screens.
   static Color accent(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
@@ -193,6 +200,14 @@ abstract final class CherryMilk {
     return base.copyWith(
       scaffoldBackgroundColor: page,
       appBarTheme: base.appBarTheme.copyWith(backgroundColor: page),
+      dialogTheme: isDark
+          ? base.dialogTheme.copyWith(
+              backgroundColor: Color.alphaBlend(
+                base.colorScheme.onSurface.withValues(alpha: 0.12),
+                page,
+              ),
+            )
+          : null,
       actionIconTheme: ActionIconThemeData(
         backButtonIconBuilder: (_) =>
             const Icon(Icons.chevron_left_rounded, size: 30),
@@ -242,7 +257,16 @@ abstract final class CherryMilk {
   }
 
   static ThemeData theme(ColorScheme colors) {
-    final base = ThemeData(colorScheme: colors);
+    final base = ThemeData(
+      colorScheme: colors,
+      fontFamily: brandTextFont,
+      // Material's spacing is made for Roboto and looks loose in this family.
+      typography: Typography.material2021(
+        platform: defaultTargetPlatform,
+        colorScheme: colors,
+        englishLike: Typography.englishLike2021.apply(letterSpacingFactor: 0),
+      ),
+    );
     final disabled = colors.onSurface.withValues(alpha: 0.38);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
@@ -267,6 +291,14 @@ abstract final class CherryMilk {
               fontWeight: FontWeight.w600,
               letterSpacing: -0.5,
             ),
+            titleMedium: base.textTheme.titleMedium?.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+            titleSmall: base.textTheme.titleSmall?.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
             bodyLarge: base.textTheme.bodyLarge?.copyWith(
               color: colors.onSurface,
               height: 1.45,
@@ -287,13 +319,13 @@ abstract final class CherryMilk {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: colors.surface,
-        shape: shape,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.surface,
         dragHandleColor: colors.outline,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

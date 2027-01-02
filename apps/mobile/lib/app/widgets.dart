@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pinus_mobile/app/cherry_milk.dart';
 import 'package:pinus_mobile/app/squircle.dart';
+import 'package:pinus_mobile/features/space/space_state.dart';
 
 class InlineError extends StatelessWidget {
   const InlineError(this.message, {super.key});
@@ -50,8 +52,16 @@ class StatusView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 32, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(height: 12),
+          SquircleClip(
+            child: ColoredBox(
+              color: CherryMilk.tile(context),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Icon(icon, size: 28, color: CherryMilk.accent(context)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           Text(
             title,
             style: theme.textTheme.titleMedium,
@@ -67,8 +77,17 @@ class StatusView extends StatelessWidget {
               ),
             ),
           ],
-          if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+          if (onRetry != null) ...[
+            const SizedBox(height: 20),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+              ),
+              onPressed: onRetry,
+              child: const Text('Retry'),
+            ),
+          ],
         ],
       ),
     );
@@ -194,37 +213,111 @@ class PersonAvatar extends StatelessWidget {
   );
 }
 
-class MemberAvatars extends StatelessWidget {
-  const MemberAvatars({super.key});
+/// The two members' initials, overlapping.
+class MemberAvatars extends ConsumerWidget {
+  const MemberAvatars(this.space, {super.key});
+  final String space;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final avatar = Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: colors.surfaceContainerHighest,
-        border: Border.all(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          width: 2,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(membersProvider(space));
+    final members = state.value ?? const [];
+    final page = Theme.of(context).scaffoldBackgroundColor;
+    Widget avatar(int index) => SquircleClip(
+      child: ColoredBox(
+        color: page,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: PersonAvatar(members.elementAtOrNull(index)?.name, size: 30),
         ),
       ),
-      child: Icon(Icons.person, size: 16, color: colors.onSurface),
     );
     return Semantics(
-      label: 'Two members',
+      label: members.isEmpty ? 'Two members' : memberNames(members),
       child: SizedBox(
-        width: 48,
-        height: 28,
-        child: Stack(
-          children: [
-            avatar,
-            Positioned(left: 20, child: avatar),
-          ],
-        ),
+        width: 58,
+        height: 34,
+        // Empty while loading, so figures do not flash before the initials.
+        child: state.isLoading && members.isEmpty
+            ? null
+            : Stack(
+                children: [
+                  avatar(0),
+                  Positioned(left: 24, child: avatar(1)),
+                ],
+              ),
       ),
     );
   }
 }
+
+/// Asks before something that is hard to undo. Returns whether to go on.
+Future<bool> confirm(
+  BuildContext context,
+  String title, {
+  String? message,
+  required String action,
+  bool destructive = false,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => Theme(
+        data: CherryMilk.authentication(Theme.of(context)),
+        child: Builder(
+          builder: (context) {
+            final theme = Theme.of(context);
+            final colors = theme.colorScheme;
+            return AlertDialog(
+              scrollable: true,
+              constraints: const BoxConstraints(minWidth: 280, maxWidth: 400),
+              insetPadding: const EdgeInsets.all(28),
+              titlePadding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+              contentPadding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+              actionsPadding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+              title: Text(title, textAlign: TextAlign.center),
+              titleTextStyle: theme.textTheme.titleLarge?.copyWith(
+                fontFamily: CherryMilk.brandFont,
+                fontWeight: FontWeight.w700,
+                color: colors.onSurface,
+              ),
+              content: message == null
+                  ? null
+                  : Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+              actions: [
+                SizedBox(
+                  width: double.maxFinite,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FilledButton(
+                        style: destructive
+                            ? FilledButton.styleFrom(
+                                backgroundColor: colors.error,
+                                foregroundColor: colors.onError,
+                              )
+                            : null,
+                        onPressed: () => Navigator.pop(context, true),
+                        child: Text(action, textAlign: TextAlign.center),
+                      ),
+                      const SizedBox(height: 4),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancel'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    ) ??
+    false;

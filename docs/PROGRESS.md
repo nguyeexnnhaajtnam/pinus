@@ -2,6 +2,15 @@
 
 ## Phase 6: release preparation, in progress
 
+### Closed Spaces and interface polish
+
+- The media cleanup command deletes the memories and files of a Space 14 days after it closes. It was
+  run against a scratch database and storage, where the records and the file were gone afterwards.
+- The app uses one text family, which covers Vietnamese. Confirmations, status pages, member initials,
+  and memory tiles were restyled. On a short page with large text, the save button of a memory now
+  scrolls with the fields, which had almost no room left.
+- 100 backend and 118 Flutter tests passed. The changed screens were checked on an Android emulator.
+
 ### Leaving and account deletion
 
 People can delete their account in Settings, with 30 days to change their mind, and can leave a Space

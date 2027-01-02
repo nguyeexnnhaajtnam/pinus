@@ -90,7 +90,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add a note, location, or media file.'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'New note');
-    await tester.tap(find.text('Retry save'));
+    await tester.tap(find.text('Save memory'));
     await tester.pumpAndSettle();
     expect(api.saves.single['body'], 'New note');
   });
@@ -146,7 +146,7 @@ void main() {
       expect(api.saves.last['body'], 'Unsaved edit');
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await tester.pumpAndSettle();
       expect(find.text('No shared memories yet.'), findsOneWidget);
     },

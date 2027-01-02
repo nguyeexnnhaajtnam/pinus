@@ -119,6 +119,16 @@ class _Byline extends StatelessWidget {
   }
 }
 
+/// A button label that shrinks instead of breaking inside the word.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text));
+}
+
 class MemoryScreen extends ConsumerStatefulWidget {
   const MemoryScreen({
     super.key,
@@ -168,25 +178,14 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this memory?'),
-        content: const Text('It will be removed for both of you.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            style: CherryMilk.destructive(context),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await confirm(
+      context,
+      'Delete this memory?',
+      message: 'It will be removed for both of you.',
+      action: 'Delete',
+      destructive: true,
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || !confirmed) return;
     setState(() => _working = true);
     try {
       await ref
@@ -289,13 +288,18 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _working ? null : _edit,
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Edit'),
+                        label: const _OneLine('Edit'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: TextButton.icon(
                         style: CherryMilk.destructive(context).copyWith(
+                          backgroundColor: WidgetStatePropertyAll(
+                            Theme.of(
+                              context,
+                            ).colorScheme.error.withValues(alpha: 0.1),
+                          ),
                           shape: const WidgetStatePropertyAll(StadiumBorder()),
                           minimumSize: const WidgetStatePropertyAll(
                             Size(48, 52),
@@ -306,7 +310,7 @@ class _MemoryScreenState extends ConsumerState<MemoryScreen> {
                         ),
                         onPressed: _working ? null : _delete,
                         icon: const Icon(Icons.delete_outline),
-                        label: const Text('Delete'),
+                        label: const _OneLine('Delete'),
                       ),
                     ),
                   ],

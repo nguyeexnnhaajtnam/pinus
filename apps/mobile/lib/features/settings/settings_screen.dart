@@ -21,10 +21,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with RequestRunner {
   Future<void> _requestUnpair(String id) async {
     final accepted = await confirm(
-      'Request to unpair? Your Space closes when your partner approves. '
-      'Without an answer, you can leave on your own after 14 days.',
-      action: 'Request',
-      style: CherryMilk.destructive(context),
+      context,
+      'Request to unpair?',
+      message:
+          'Your Space closes when your partner approves. Without an answer, '
+          'you can leave on your own after 14 days.',
+      action: 'Send request',
+      destructive: true,
     );
     if (!accepted || !mounted) return;
     await run(() async {
@@ -45,11 +48,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   Future<void> _deleteAccount() async {
     final accepted = await confirm(
-      'Delete your account? You will be signed out. Sign in within 30 days to '
-      'keep it. After that, your name and sign-in details are erased for good. '
-      'Shared memories stay with your partner.',
-      action: 'Delete',
-      style: CherryMilk.destructive(context),
+      context,
+      'Delete your account?',
+      message:
+          'You will be signed out. Sign in within 30 days to keep it. After '
+          'that, your name and sign-in details are erased for good. Shared '
+          'memories stay with your partner.',
+      action: 'Delete account',
+      destructive: true,
     );
     if (!accepted || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -75,17 +81,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     });
   }
 
-  /// Cancels a request, or closes the Space for both after the [question].
+  /// Cancels a request, or closes the Space for both after asking, when there
+  /// is a [warning].
   Future<void> _resolveUnpair(
     String pair,
     String path, {
-    String? question,
+    String? warning,
   }) async {
-    if (question != null &&
+    final approve = path.endsWith('approve');
+    if (warning != null &&
         !await confirm(
-          question,
-          action: path.endsWith('approve') ? 'Unpair' : 'Leave',
-          style: CherryMilk.destructive(context),
+          context,
+          approve ? 'Confirm unpairing?' : 'Leave this Space?',
+          message: warning,
+          action: approve ? 'Unpair' : 'Leave',
+          destructive: true,
         )) {
       return;
     }
@@ -96,25 +106,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           .post<void>('/pairing/$pair/$path');
       if (!mounted) return;
       ref.invalidate(pairingProvider);
-      if (question != null) context.go('/');
+      if (warning != null) context.go('/');
     });
   }
 
   List<Widget> _unpairing(BuildContext context, Map<String, dynamic> pair) {
     final id = pair['id'] as String;
     final request = pair['unpair_id'] as String?;
-    Widget leave(String path, String question) => _Row(
+    Widget leave(String path, String warning) => _Row(
       icon: Icons.link_off_rounded,
       label: 'Leave Space',
       destructive: true,
-      onTap: busy ? null : () => _resolveUnpair(id, path, question: question),
+      onTap: busy ? null : () => _resolveUnpair(id, path, warning: warning),
     );
     if (pair['partner_erased'] == true) {
       return [
         leave(
           'unpair',
-          'Leave this Space? Your partner deleted their account, so you will '
-              'not be able to come back.',
+          'Your partner deleted their account, so you will not be able to come '
+              'back. Its memories are deleted 14 days later.',
         ),
       ];
     }
@@ -148,9 +158,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               : () => _resolveUnpair(
                   id,
                   'unpair/$request/approve',
-                  question:
-                      'Confirm unpairing? Both members will lose access to '
-                      'this Space.',
+                  warning:
+                      'Both of you will lose access to this Space. Its '
+                      'memories are deleted 14 days later.',
                 ),
         ),
       ];
@@ -165,7 +175,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       if (due)
         leave(
           'unpair/$request/leave',
-          'Leave this Space? Both members will lose access to it.',
+          'Both of you will lose access to it. Its memories are deleted 14 '
+              'days later.',
         ),
       _Row(
         icon: Icons.close_rounded,
@@ -200,6 +211,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final space = ref.watch(spaceProvider).value;
     final pair = ref.watch(pairingProvider).value ?? {};
     final name = ref.watch(displayNameProvider).value;
+    final members = space == null
+        ? null
+        : ref.watch(membersProvider(space.id)).value;
     return [
       Row(
         children: [
@@ -228,7 +242,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           _Row(
             icon: Icons.people_outline_rounded,
             label: 'Members',
-            value: pair['partner_erased'] == true ? '1 of 2' : '2 of 2',
+            value: pair['partner_erased'] == true
+                ? 'Only you'
+                : members == null
+                ? null
+                : memberNames(members),
           ),
           if (pair['id'] is String) ..._unpairing(context, pair),
         ]),
@@ -358,22 +376,29 @@ class _Row extends StatelessWidget {
                   Icon(icon, size: 22, color: color),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
-                      label,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0,
-                      ),
+                    // The value moves below the label when both do not fit.
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      children: [
+                        Text(
+                          label,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (value case final value?)
+                          Text(
+                            value,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  if (value case final value?)
-                    Text(
-                      value,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
                 ],
               ),
             ),

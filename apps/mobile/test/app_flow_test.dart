@@ -168,7 +168,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Request to unpair'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Request'));
+    await tester.tap(find.text('Send request'));
     await tester.pumpAndSettle();
     expect(api.requests, contains('POST /pairing/p/unpair'));
     expect(
@@ -328,7 +328,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(find.text('No shared memories yet.'), findsOneWidget);
     await tester.tap(find.text('Map'));
@@ -421,7 +421,7 @@ void main() {
   ) async {
     final api = FakePinus()..partnerErased = true;
     await openSettings(tester, api);
-    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.text('Only you'), findsOneWidget);
     expect(find.text('Request to unpair'), findsNothing);
     await tester.tap(find.text('Leave Space'));
     await tester.pumpAndSettle();
@@ -443,7 +443,7 @@ void main() {
     expect(api.requests, isNot(contains('DELETE /auth/account')));
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete account'));
     await tester.pumpAndSettle();
     expect(api.requests, contains('DELETE /auth/account'));
     expect(find.text('Life, together.'), findsOneWidget);

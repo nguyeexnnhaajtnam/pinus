@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pinus_mobile/core/auth/auth_failure.dart';
 
@@ -35,28 +34,4 @@ mixin RequestRunner<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       if (mounted) setState(() => busy = false);
     }
   }
-
-  Future<bool> confirm(
-    String message, {
-    String action = 'Confirm',
-    ButtonStyle? style,
-  }) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              style: style,
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ??
-      false;
 }

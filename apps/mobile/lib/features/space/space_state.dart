@@ -38,6 +38,10 @@ typedef Member = ({String id, String name, bool isMe});
 /// The two people in a Space.
 final membersProvider = FutureProvider.autoDispose.family<List<Member>, String>(
   (ref, space) async {
+    // The name changes when the partner's account is erased.
+    ref.watch(
+      pairingProvider.select((pair) => pair.value?['partner_erased'] == true),
+    );
     final response = await ref
         .watch(authenticatedDioProvider)
         .get<List<dynamic>>('/spaces/$space/members');
@@ -52,6 +56,13 @@ final membersProvider = FutureProvider.autoDispose.family<List<Member>, String>(
   },
   retry: (_, _) => null,
 );
+
+/// Both people in one line, the signed-in person first.
+String memberNames(List<Member> members) => [
+  'You',
+  for (final member in members)
+    if (!member.isMe) member.name,
+].join(' and ');
 
 class Space {
   const Space(this.id);

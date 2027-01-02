@@ -226,26 +226,13 @@ class _ComposerState extends ConsumerState<_Composer> {
   }
 
   Future<void> _rebase() async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Keep your draft?'),
-        content: const Text(
-          'Use the current version so saving can replace the other edit.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Keep draft'),
-          ),
-        ],
-      ),
+    final accepted = await confirm(
+      context,
+      'Keep your draft?',
+      message: 'Saving will replace the other edit.',
+      action: 'Keep draft',
     );
-    if (accepted != true || !mounted) return;
+    if (!accepted || !mounted) return;
     setState(() => _reloading = true);
     try {
       final current = await ref
@@ -273,6 +260,34 @@ class _ComposerState extends ConsumerState<_Composer> {
 
   Widget _page(BuildContext context) {
     final busy = _cancel != null || _reloading;
+    final actions = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_error case final error?) InlineError(error),
+        if (_conflict)
+          TextButton(
+            onPressed: busy ? null : _rebase,
+            child: const Text('Use current version'),
+          ),
+        if (_uploading) ...[
+          LinearProgressIndicator(
+            value: _progress,
+            borderRadius: BorderRadius.circular(2),
+            semanticsLabel: 'Uploading',
+          ),
+          TextButton(
+            onPressed: () => _cancel?.cancel(),
+            child: const Text('Cancel upload'),
+          ),
+        ],
+        PrimaryAction(
+          label: 'Save memory',
+          icon: Icons.check_rounded,
+          busy: busy,
+          onPressed: _conflict ? null : _save,
+        ),
+      ],
+    );
     return Scaffold(
       appBar: PageBar(
         title: widget.memory == null ? 'New memory' : 'Edit memory',
@@ -289,67 +304,51 @@ class _ComposerState extends ConsumerState<_Composer> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    children: [
-                      if (_attachments.isEmpty)
-                        _addMedia(context, busy)
-                      else
-                        _mediaGrid(context, busy),
-                      const SizedBox(height: 12),
-                      _field(
-                        context,
-                        controller: _body,
-                        label: 'Write a note',
-                        enabled: !busy,
-                        minLines: 4,
-                        maxLines: 8,
-                        maxLength: 20000,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // On a short page or with large text, the action scrolls with the
+                // fields instead of leaving them no room.
+                final pinned =
+                    constraints.maxHeight >
+                    MediaQuery.textScalerOf(context).scale(16) * 18;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        children: [
+                          if (_attachments.isEmpty)
+                            _addMedia(context, busy)
+                          else
+                            _mediaGrid(context, busy),
+                          const SizedBox(height: 12),
+                          _field(
+                            context,
+                            controller: _body,
+                            label: 'Write a note',
+                            enabled: !busy,
+                            minLines: 4,
+                            maxLines: 8,
+                            maxLength: 20000,
+                          ),
+                          const SizedBox(height: 12),
+                          if (_locating)
+                            ..._locationFields(context, busy)
+                          else
+                            _addLocation(context, busy),
+                          if (!pinned) ...[const SizedBox(height: 16), actions],
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      if (_locating)
-                        ..._locationFields(context, busy)
-                      else
-                        _addLocation(context, busy),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_error case final error?) InlineError(error),
-                      if (_conflict)
-                        TextButton(
-                          onPressed: busy ? null : _rebase,
-                          child: const Text('Use current version'),
-                        ),
-                      if (_uploading) ...[
-                        LinearProgressIndicator(
-                          value: _progress,
-                          borderRadius: BorderRadius.circular(2),
-                          semanticsLabel: 'Uploading',
-                        ),
-                        TextButton(
-                          onPressed: () => _cancel?.cancel(),
-                          child: const Text('Cancel upload'),
-                        ),
-                      ],
-                      PrimaryAction(
-                        label: _error == null ? 'Save memory' : 'Retry save',
-                        icon: Icons.check_rounded,
-                        busy: busy,
-                        onPressed: _conflict ? null : _save,
+                    ),
+                    if (pinned)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: actions,
                       ),
-                    ],
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ),

@@ -75,8 +75,8 @@ flutter:
     - assets/images/google.png
     - assets/images/maptiler.png
 
-  # Quicksand, Figtree, and Google Sans, reduced to ASCII for fixed copy when
-  # signing in.
+  # Plus Jakarta Sans for all text, with Vietnamese. Quicksand and Google Sans
+  # are reduced to ASCII for fixed copy.
   fonts:
     - family: GoogleSans
       fonts:
@@ -89,8 +89,12 @@ flutter:
     - family: PinusText
       fonts:
         - asset: assets/fonts/PinusText-Regular.ttf
+        - asset: assets/fonts/PinusText-Medium.ttf
+          weight: 500
         - asset: assets/fonts/PinusText-SemiBold.ttf
           weight: 600
+        - asset: assets/fonts/PinusText-Bold.ttf
+          weight: 700
         - asset: assets/fonts/PinusText-Italic.ttf
           style: italic
 

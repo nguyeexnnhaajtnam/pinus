@@ -129,6 +129,16 @@ void main() {
       await check('composer error');
       await tap(find.text('Add a location'));
       await check('composer location');
+      await tester.scrollUntilVisible(
+        find.text('Choose on the map'),
+        60,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView).last,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tap(find.text('Choose on the map'));
       await check('place picker');
       await tap(find.byTooltip('Close'));
@@ -139,7 +149,7 @@ void main() {
       await check('settings');
       await tap(find.text('Request to unpair'));
       await check('unpair dialog');
-      await tap(find.text('Request'));
+      await tap(find.text('Send request'));
       await check('unpair requested');
       await tap(find.text('Delete account'));
       await check('delete account');

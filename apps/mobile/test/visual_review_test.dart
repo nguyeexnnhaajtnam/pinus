@@ -35,7 +35,7 @@ Future<void> _loadFonts() async {
   for (final (family, files) in [
     ('GoogleSans', ['Medium']),
     ('PinusBrand', ['Bold']),
-    ('PinusText', ['Regular', 'SemiBold', 'Italic']),
+    ('PinusText', ['Regular', 'Medium', 'SemiBold', 'Bold', 'Italic']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {

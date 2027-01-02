@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pinus_mobile/app/cherry_milk.dart';
 import 'package:pinus_mobile/app/squircle.dart';
 import 'package:pinus_mobile/features/content/memory_media.dart';
 import 'package:pinus_mobile/features/content/memory_screen.dart';
@@ -12,7 +13,6 @@ class MemoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final media = memoryMedia(row);
     final body = row['body'] as String?;
     final place = placeLabel(row['location'] as Map?);
@@ -31,7 +31,7 @@ class MemoryTile extends StatelessWidget {
         ?memoryDate(context, row),
       ].join(', '),
       child: Material(
-        color: colors.surfaceContainerHighest,
+        color: CherryMilk.tile(context),
         shape: const SquircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -85,9 +85,9 @@ class _TextTile extends StatelessWidget {
                 SizedBox(
                   height: icon,
                   child: Icon(
-                    Icons.place_outlined,
+                    Icons.place_rounded,
                     size: 20,
-                    color: theme.colorScheme.onSurface,
+                    color: CherryMilk.accent(context),
                   ),
                 ),
               Flexible(

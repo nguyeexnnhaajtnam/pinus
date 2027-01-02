@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pinus_mobile/app/request_runner.dart';
+import 'package:pinus_mobile/app/widgets.dart';
 import 'package:pinus_mobile/core/auth/auth_controller.dart';
 import 'package:pinus_mobile/features/auth/application/code_request_controller.dart';
 import 'package:pinus_mobile/features/auth/auth_form.dart';
@@ -72,9 +73,11 @@ class _CodeScreenState extends ConsumerState<_CodeScreen> with RequestRunner {
 
   Future<void> _leave() async {
     final stop = await confirm(
+      context,
       _resetting
-          ? 'Stop resetting your password? The code will no longer work.'
-          : 'Stop creating this account? The code will no longer work.',
+          ? 'Stop resetting your password?'
+          : 'Stop creating this account?',
+      message: 'The code will no longer work.',
       action: 'Stop',
     );
     if (!stop || !mounted) return;
