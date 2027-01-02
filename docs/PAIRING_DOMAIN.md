@@ -1,6 +1,6 @@
 # Pairing domain
 
-Pairing owns consent, invitations, Space activation, history selection, and mutual
+Pairing owns consent, invitations, Space activation, history selection, and
 unpairing. Spaces, memories, and media retain their IDs and existing access checks.
 
 ```mermaid
@@ -14,8 +14,10 @@ stateDiagram-v2
     SPACE_SELECTION_REQUIRED --> ACTIVE: both choose new Space
     SPACE_SELECTION_REQUIRED --> ENDED: either cancels pending selection
     ACTIVE --> UNPAIR_PENDING: either member requests
-    UNPAIR_PENDING --> ACTIVE: recipient rejects or requester cancels
+    UNPAIR_PENDING --> ACTIVE: requester cancels
     UNPAIR_PENDING --> ENDED: other member approves matching request
+    UNPAIR_PENDING --> ENDED: requester leaves after 14 days
+    ACTIVE --> ENDED: member leaves after the partner was erased
     ENDED --> UNPAIRED: next current-state read
 ```
 
@@ -83,5 +85,10 @@ eligibility exposes only Space IDs for the exact two mutually consenting users. 
 fails closed until server-verified entitlement and billing are defined. Pending approval keeps
 the Space active. Issued media URLs can remain usable for up to 120 seconds after unpairing.
 
-Mandatory mutual approval leaves safety and account-recovery questions open when a partner is
-unreachable or coercive. No administrative or unilateral resolution policy is defined here.
+A requester whose partner has not approved can leave after 14 days, and a person whose partner was
+erased can leave at once. Erasing an account leaves an active Space open for the partner. It ends a
+pairing that has no Space yet, or whose other member was erased before.
+[DEC-005](decisions/DEC-005-leaving-and-deletion.md) has the rules and what is still open.
+
+Users are locked without blocking rows that refer to them. Otherwise saving a memory, which holds the
+Space, and unpairing, which holds the users, could wait for each other.

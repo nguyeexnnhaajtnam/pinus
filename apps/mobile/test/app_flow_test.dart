@@ -172,7 +172,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.requests, contains('POST /pairing/p/unpair'));
     expect(
-      find.text('Waiting for your partner to approve unpairing.'),
+      find.textContaining('You can leave from Jan 16, 2100'),
       findsOneWidget,
     );
   });
@@ -372,6 +372,82 @@ void main() {
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Life, together.'), findsOneWidget);
+  });
+
+  Future<void> openSettings(WidgetTester tester, FakePinus api) async {
+    _phone(tester);
+    await tester.pumpWidget(pinusApp(api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('an unanswered request lets the person leave', (tester) async {
+    final api = FakePinus()
+      ..unpairRequested = true
+      ..canLeaveAt = DateTime(2020);
+    await openSettings(tester, api);
+    expect(find.text('Cancel request'), findsOneWidget);
+    await tester.tap(find.text('Leave Space'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave'));
+    await tester.pumpAndSettle();
+    expect(api.requests, contains('POST /pairing/p/unpair/u/leave'));
+    expect(find.text('Pair with someone'), findsOneWidget);
+  });
+
+  testWidgets('a partner sees the request and can approve it', (tester) async {
+    final api = FakePinus()
+      ..unpairRequested = true
+      ..requestedByMe = false;
+    await openSettings(tester, api);
+    expect(
+      find.text(
+        'Your partner asked to unpair. They can leave from Jan 16, 2100.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Leave Space'), findsNothing);
+    await tester.tap(find.text('Approve unpairing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unpair'));
+    await tester.pumpAndSettle();
+    expect(api.requests, contains('POST /pairing/p/unpair/u/approve'));
+    expect(find.text('Pair with someone'), findsOneWidget);
+  });
+
+  testWidgets('a person whose partner is gone can leave at once', (
+    tester,
+  ) async {
+    final api = FakePinus()..partnerErased = true;
+    await openSettings(tester, api);
+    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.text('Request to unpair'), findsNothing);
+    await tester.tap(find.text('Leave Space'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave'));
+    await tester.pumpAndSettle();
+    expect(api.requests, contains('POST /pairing/p/unpair'));
+    expect(find.text('Pair with someone'), findsOneWidget);
+  });
+
+  testWidgets('deleting the account signs out and names the date', (
+    tester,
+  ) async {
+    final api = FakePinus();
+    await openSettings(tester, api);
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(api.requests, isNot(contains('DELETE /auth/account')));
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(api.requests, contains('DELETE /auth/account'));
+    expect(find.text('Life, together.'), findsOneWidget);
+    expect(find.textContaining('deleted on Feb 1, 2027'), findsOneWidget);
   });
 
   testWidgets('resuming after remote unpair removes protected content', (

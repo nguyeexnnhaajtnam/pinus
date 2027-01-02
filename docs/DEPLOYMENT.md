@@ -51,7 +51,8 @@ backup into a new database instead.
 
 Run both with the same image and settings:
 
-- `python -m app.modules.auth.cleanup` daily: old pending requests, token records, and sessions.
+- `python -m app.modules.auth.cleanup` daily: old pending requests, token records, and sessions. It
+  also erases accounts whose 30 days are over, so deletion stops working if this job stops.
 - `python -m app.modules.media.cleanup` hourly: temporary copies of every upload, and uploads
   that were never used. It exits with an error
   if any removal failed, and can be run again.
@@ -136,13 +137,15 @@ device transfer leave the app's data out, so people sign in again on a new phone
 
 ## Decisions before release
 
-- Account deletion, data export, and how long memories are kept after unpairing or deletion. App
-  stores require deletion. Backups have to follow the same rule.
-- What happens when a partner loses access or refuses to unpair, and how abuse is reported.
+- How long to keep memories in closed Spaces, and backups, which still hold erased accounts until they
+  expire. Restoring one brings back accounts erased since, which then have to
+  be erased again.
+- Data export, and how abuse is reported. [DEC-005](decisions/DEC-005-leaving-and-deletion.md) covers deletion
+  and leaving.
 - Hosting provider and region, and the cost that follows from them.
 - Email provider and domain.
 - Who holds the release key and the provider accounts.
-- Map tiles. MapTiler's free plan is for non-commercial use and requires its logo. OpenFreeMap needs
-  neither, and comes without a service guarantee.
+- Map tiles for a commercial release. The app uses MapTiler's free plan, which is for non-commercial
+  use and requires its logo. OpenFreeMap needs neither, and comes without a service guarantee.
 
 The remaining checks are under [Before production](AUTHENTICATION.md#before-production).

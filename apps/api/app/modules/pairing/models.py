@@ -16,6 +16,10 @@ class Pairing(Base):
             name="ck_unpair_request_complete",
         ),
         CheckConstraint(
+            "(unpair_id IS NULL) = (unpair_at IS NULL)",
+            name="ck_unpair_request_time",
+        ),
+        CheckConstraint(
             "unpair_by IS NULL OR unpair_by IN (first_id, second_id)",
             name="ck_unpair_request_member",
         ),
@@ -30,6 +34,7 @@ class Pairing(Base):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     unpair_id: Mapped[UUID | None]
     unpair_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    unpair_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PairInvitation(Base):

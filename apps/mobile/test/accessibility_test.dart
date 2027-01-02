@@ -141,6 +141,8 @@ void main() {
       await check('unpair dialog');
       await tap(find.text('Request'));
       await check('unpair requested');
+      await tap(find.text('Delete account'));
+      await check('delete account');
 
       for (final (name, api) in [
         ('empty', FakePinus()),

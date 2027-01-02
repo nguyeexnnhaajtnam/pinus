@@ -30,6 +30,8 @@ class Status(BaseModel):
     partner_id: UUID | None = None
     unpair_id: UUID | None = None
     requested_by_me: bool = False
+    can_leave_at: datetime | None = None
+    partner_erased: bool = False
     selected_new: bool = False
 
 
@@ -57,6 +59,7 @@ def status(pair, actor) -> Status:
         partner_id=pair.second_id if first else pair.first_id,
         unpair_id=pair.unpair_id,
         requested_by_me=actor == pair.unpair_by,
+        can_leave_at=pair.unpair_at + service.LEAVE_AFTER if pair.unpair_at else None,
         selected_new=pair.first_new if first else pair.second_new,
     )
 
@@ -66,7 +69,9 @@ async def current(db: Database, actor: Actor) -> Status:
     async with db.begin():
         pair = await service.current(db, actor)
         if pair:
-            return status(pair, actor)
+            shown = status(pair, actor)
+            shown.partner_erased = await service.partner_erased(db, pair, actor)
+            return shown
         invite = await service.pending_invite(db, actor)
         if invite:
             return Status(
@@ -125,6 +130,6 @@ async def request_unpair(pair_id: UUID, db: Database, actor: Actor) -> Status:
 async def resolve_unpair(
     pair_id: UUID, request_id: UUID, action: str, db: Database, actor: Actor
 ) -> Status:
-    if action not in {"approve", "reject", "cancel"}:
+    if action not in {"approve", "cancel", "leave"}:
         raise SpaceUnavailable
     return status(await service.unpair(db, actor, pair_id, action, request_id), actor)

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -8,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.modules.auth import accounts
+from app.modules.auth.deletion import request_deletion
 from app.modules.auth.passwords import MAX_LENGTH, MIN_LENGTH, acceptable
 from app.modules.auth.service import (
     Unauthorized,
@@ -231,6 +233,22 @@ async def reset_password(body: ResetPassword, db: Database) -> None:
 
 
 router.include_router(emails)
+
+
+class Deletion(BaseModel):
+    eraseAfter: datetime
+
+
+@router.delete("/account")
+async def delete_account(
+    db: Database, actor: Actor, request: Request, tasks: BackgroundTasks
+) -> Deletion:
+    """Signs out everywhere. Signing in again before the date keeps the account."""
+    after, email = await request_deletion(db, actor)
+    if email and request.app.state.mailer:
+        date = f"{after:%B} {after.day}, {after.year}"
+        deliver(request, tasks, ("deletion", email, {"date": date}))
+    return Deletion(eraseAfter=after)
 
 
 @router.post("/refresh")

@@ -72,6 +72,9 @@ class FakePinus implements HttpClientAdapter {
   /// How long the pairing check takes. Zero answers before the next frame.
   Duration pairingDelay = Duration.zero;
   bool unpairRequested = false;
+  bool requestedByMe = true;
+  bool partnerErased = false;
+  DateTime canLeaveAt = DateTime(2100, 1, 16);
   Map<String, dynamic>? invitation;
   String? acceptedCode;
   bool invitationsLimited = false;
@@ -104,7 +107,11 @@ class FakePinus implements HttpClientAdapter {
                 'space_id': 's',
                 'id': 'p',
                 'unpair_id': unpairRequested ? 'u' : null,
-                'requested_by_me': true,
+                'requested_by_me': requestedByMe,
+                'can_leave_at': unpairRequested
+                    ? canLeaveAt.toIso8601String()
+                    : null,
+                'partner_erased': partnerErased,
               }
             : {
                 'state': invitation == null ? 'UNPAIRED' : 'INVITATION_PENDING',
@@ -119,7 +126,16 @@ class FakePinus implements HttpClientAdapter {
       hasSpace = true;
       return _json({'state': 'ACTIVE', 'space_id': 's', 'id': 'p'}, 200);
     }
-    if (path == '/pairing/p/unpair') unpairRequested = true;
+    if (path == '/auth/account') {
+      return _json({'eraseAfter': '2027-02-01T09:00:00'}, 200);
+    }
+    if (path == '/pairing/p/unpair') {
+      partnerErased ? hasSpace = false : unpairRequested = true;
+    }
+    if (path == '/pairing/p/unpair/u/leave' ||
+        path == '/pairing/p/unpair/u/approve') {
+      hasSpace = false;
+    }
     if (options.method == 'DELETE' &&
         path.startsWith('/pairing/invitations/')) {
       invitation = null;

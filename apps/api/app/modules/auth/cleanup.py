@@ -1,4 +1,7 @@
-"""Run with python -m app.modules.auth.cleanup to delete expired sign-in records."""
+"""Run with python -m app.modules.auth.cleanup.
+
+Deletes expired sign-in records and erases accounts whose deletion is due.
+"""
 
 import asyncio
 from datetime import UTC, datetime
@@ -8,6 +11,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core.settings import Settings
 from app.modules.auth.accounts import purge_requests
+from app.modules.auth.deletion import erase_due
 from app.modules.auth.models import GoogleExchange, Session
 
 
@@ -24,6 +28,7 @@ async def cleanup(sessions) -> dict[str, int]:
         "requests": requests,
         "google_tokens": exchanges.rowcount,
         "sessions": expired.rowcount,
+        "accounts": await erase_due(sessions),
     }
 
 
@@ -32,9 +37,7 @@ async def main() -> None:
         Settings().database_url.get_secret_value(), hide_parameters=True
     )
     try:
-        print(
-            f"Expired sign-in records deleted: {await cleanup(async_sessionmaker(engine))}"
-        )
+        print(f"Deleted: {await cleanup(async_sessionmaker(engine))}")
     finally:
         await engine.dispose()
 

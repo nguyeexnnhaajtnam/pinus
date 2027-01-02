@@ -36,7 +36,8 @@ The existing squircle grid, Map shell, creator action, memory details, and setti
 After sign-in an unpaired user sees pairing onboarding. The protected shell appears after
 the backend supplies an active Space ID. A successful user-initiated acceptance or Space
 selection can show the two squircle avatars before Home. Reduced-motion users enter immediately.
-Ordinary session restoration skips this effect. Settings contains the mutual unpair workflow.
+Ordinary session restoration skips this effect. Settings contains unpairing, leaving
+after the wait, and account deletion.
 
 Home has Map and Space destinations only. The create action remains separate. Map is
 a flat, muted map on which photos stand out: pins are framed squircles, the selected pin has the

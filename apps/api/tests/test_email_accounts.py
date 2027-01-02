@@ -531,6 +531,6 @@ def test_cleanup_deletes_only_expired_records(client, inbox, email):
             await engine.dispose()
 
     removed = database(run)
-    assert all(removed[name] >= 1 for name in removed)
+    assert all(removed[name] >= 1 for name in ("requests", "google_tokens", "sessions"))
     assert count(Session, Session.user_id == user) == 1
     assert me(client, pair).status_code == 200

@@ -22,6 +22,13 @@ MESSAGES = {
         CODE + "Enter it in the app where you asked to reset your password. If you "
         "did not ask, ignore this message and do not share the code.\n",
     ),
+    "deletion": (
+        "Your Pinus account will be deleted",
+        (
+            "Your account will be deleted on {date}. To keep it, sign in to Pinus "
+            "before then.\n"
+        ),
+    ),
     "exists": (
         "You already have a Pinus account",
         (

@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.spaces.models import Membership, Space, User
 
+FORMER = "Former member"
+
 
 class SpaceUnavailable(Exception):
     """The actor cannot access this Space."""
@@ -64,9 +66,9 @@ async def named_members(session, space_id, actor_id):
     members = await space_members(session, space_id, actor_id)
     async with session.begin():
         rows = await session.execute(
-            select(User.id, User.display_name).where(
+            select(User.id, User.display_name, User.erased_at).where(
                 User.id.in_([member.user_id for member in members])
             )
         )
-        names = {row.id: row.display_name for row in rows}
+        names = {row.id: FORMER if row.erased_at else row.display_name for row in rows}
     return [(member, names[member.user_id]) for member in members]

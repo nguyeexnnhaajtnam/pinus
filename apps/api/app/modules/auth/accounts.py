@@ -182,7 +182,7 @@ async def verify(db, secret: str, code: str) -> dict[str, str]:
             )
             await db.flush()
             await close_requests(db, row.email, "verify")
-            pair = start_session(db, user_id)
+            pair = await start_session(db, user_id)
     # Raised after the commit, so failed attempts still count.
     if pair is None:
         raise InvalidCode
@@ -209,7 +209,7 @@ async def login(db, email: str, password: str) -> dict[str, str]:
             raise Unauthorized
         if renewed:
             found.password_hash = renewed
-        return start_session(db, found.user_id)
+        return await start_session(db, found.user_id)
 
 
 async def reset_password(db, secret: str, code: str, password: str) -> None:

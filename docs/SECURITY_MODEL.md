@@ -9,7 +9,8 @@ accounts go through the same hashing. A password reset revokes every session. Ma
 never merge accounts. Rules, limits, and open risks are in [Authentication](AUTHENTICATION.md).
 
 Phase 3.1 authorizes pairing actions from the current user, uses opaque hashed invitation
-tokens, and requires the other current member to approve a specific unpair request. Unpairing
+tokens, and lets the other current member approve a specific unpair request, or the requester leave
+after 14 days. Unpairing
 closes both memberships in the Space transaction. Media URLs issued earlier may remain usable
 for two minutes. The Flutter client checks the pairing on resume and while foregrounded and
 clears media cache upon observing revocation. See the [Pairing security and recovery rules](PAIRING_DOMAIN.md).
@@ -54,8 +55,9 @@ duration. A failure adds the error's type and code locations. IDs, text, address
 left out.
 
 Unpairing marks the Space as deleted and closes both memberships while retaining stored records.
-Account deletion, physical purging, and long-term retention
-remain unresolved.
+Account deletion erases who a person was after 30 days and
+keeps shared memories, as set out in [DEC-005](decisions/DEC-005-leaving-and-deletion.md). Purging
+closed Spaces and long-term retention remain unresolved.
 
 ## Phase 3 private media
 
@@ -103,6 +105,8 @@ Tests are in `apps/api/tests`.
 | Codes or passwords are guessed | `test_codes_expire_and_allow_few_attempts`, `test_attempts_are_limited` |
 | A person joins two pairings at once | `test_database_rejects_concurrent_pairings` |
 | A file is invalid or a photo carries its location | `test_media_rejection_and_attachment_concurrency`, `test_image_orientation_thumbnail_bound_and_metadata_removal` |
+| Saving and unpairing block each other | `test_saving_a_memory_does_not_wait_for_locked_users` |
+| An erased account leaves personal data or can sign in | `test_erasing_an_account_keeps_the_partners_space` |
 | Logs reveal private content | `test_logs_describe_requests_without_their_values` |
 
 Not covered: an independent security review, real provider sign-in, TLS and limits at the proxy,

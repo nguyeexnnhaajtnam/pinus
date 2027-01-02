@@ -12,6 +12,17 @@ class User(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     display_name: Mapped[str | None] = mapped_column(String(80))
+    # Set while a requested deletion can still be cancelled by signing in.
+    erase_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    erased_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index(
+            "ix_users_erase_after",
+            "erase_after",
+            postgresql_where=text("erase_after IS NOT NULL"),
+        ),
+    )
 
 
 class Space(Base):

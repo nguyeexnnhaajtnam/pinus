@@ -5,19 +5,19 @@ Email accounts, Google sign-in, and sessions are described in [Authentication](A
 ## Phase 3.1 Pair-first API
 
 These authenticated endpoints cover pairing and unpairing. Only pairing creates a Space, and only
-a mutual unpair closes one.
+unpairing closes one.
 
 | Endpoint | Result |
 |---|---|
-| `GET /pairing/current` | Current pairing, outgoing invitation metadata, or unpaired status |
+| `GET /pairing/current` | Current pairing, outgoing invitation metadata, or unpaired status. `can_leave_at` is when the requester of a pending unpair can leave alone. `partner_erased` is true when the other account no longer exists. |
 | `POST /pairing/invitations` | Single-use independent invitation and one-time raw token. Returns 429 with `Retry-After` after five in 15 minutes. |
 | `POST /pairing/invitations/accept` | Accept token and return active Space or selection state |
 | `DELETE /pairing/invitations/{id}` | Revoke an owned pending invitation |
 | `GET /pairing/{id}/history` | Eligible historical Space IDs visible to the exact pair during selection |
 | `POST /pairing/{id}/space` | Record the caller's new-Space vote with `{}`. `restore_space_id` requires verified entitlement. |
 | `DELETE /pairing/{id}/selection` | Cancel a pairing that has yet to activate |
-| `POST /pairing/{id}/unpair` | Start or return the current unpair request |
-| `POST /pairing/{id}/unpair/{request_id}/{action}` | Non-requester approves/rejects, or requester cancels |
+| `POST /pairing/{id}/unpair` | Start or return the current unpair request. Ends the pairing at once if the partner was erased. |
+| `POST /pairing/{id}/unpair/{request_id}/{action}` | The partner can `approve`. The requester can `cancel`, or `leave` from `can_leave_at`. Anything earlier returns 409. |
 
 ## Sign-in and Spaces
 
@@ -35,10 +35,11 @@ outside the caller's membership or unusable invitations, 409 for conflicts, 413 
 | `POST /auth/social/apple` | Takes `identityToken` and `rawNonce`. Returns a token pair. Returns 404 without configured Apple audiences. |
 | `POST /auth/refresh` | Takes `refreshToken`. Returns the replacement `version`, `accessToken`, and `refreshToken`. Reusing an old token after 10 seconds revokes the session. |
 | `POST /auth/sign-out` | Revokes the current session and returns 204. |
+| `DELETE /auth/account` | Signs out every session and returns `eraseAfter`. Signing in before then cancels the deletion. |
 | `GET /me` | Returns `id`, `display_name` ("Pinus member" when unset), nullable `avatar_ref`, and nullable `active_space_id`. |
 | `GET /spaces/current` | Returns `id`, or JSON null. |
 | `GET /spaces/{id}` | Returns the active member's Space reference. |
-| `GET /spaces/{id}/members` | Returns active members with `user_id`, `display_name`, `is_me`, and `joined_at`. |
+| `GET /spaces/{id}/members` | Returns active members with `user_id`, `display_name`, `is_me`, and `joined_at`. An erased person is called "Former member". |
 
 ## Phase 3 endpoints
 

@@ -58,7 +58,14 @@ def rotate(session: Session, now: datetime) -> dict[str, str]:
     return {"accessToken": access, "refreshToken": refresh}
 
 
-def start_session(db, user_id: UUID) -> dict[str, str]:
+async def start_session(db, user_id: UUID) -> dict[str, str]:
+    """Signs a person in, which also cancels a deletion that is still waiting."""
+    user = await db.get(
+        User, user_id, with_for_update={"key_share": True}, populate_existing=True
+    )
+    if user is None or user.erased_at is not None:
+        raise Unauthorized
+    user.erase_after = None
     now = datetime.now(UTC)
     session = Session(id=uuid4(), user_id=user_id, expires_at=now + timedelta(days=7))
     pair = rotate(session, now)
@@ -80,7 +87,7 @@ async def dev_sign_in(db, credentials, credential: str) -> dict[str, str]:
         raise Unauthorized
     async with db.begin():
         await db.execute(insert(User).values(id=user_id).on_conflict_do_nothing())
-        return start_session(db, user_id)
+        return await start_session(db, user_id)
 
 
 async def provider_sign_in(db, provider: str, claims: Claims) -> dict[str, str]:
@@ -110,7 +117,7 @@ async def provider_sign_in(db, provider: str, claims: Claims) -> dict[str, str]:
             db.add(Identity(provider=provider, subject=subject, user_id=user_id))
         if email is not None and holder is None:
             await claim_email(db, user_id, email)
-        return start_session(db, user_id)
+        return await start_session(db, user_id)
 
 
 async def consume_google_token(db, claims: Claims) -> None:

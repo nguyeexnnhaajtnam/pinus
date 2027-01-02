@@ -1,5 +1,9 @@
 # Pinus database
 
+Revision `0008` adds `pairings.unpair_at`, when unpairing was requested, and `users.erase_after` and
+`users.erased_at` for account deletion. An erased user keeps only an ID, which memories refer to.
+Requests that were open before the upgrade start their 14 days at the upgrade.
+
 Revision `0007` adds a trigger that allows each user one active pairing. See
 [Pairing domain](PAIRING_DOMAIN.md#authorization-and-open-policies).
 

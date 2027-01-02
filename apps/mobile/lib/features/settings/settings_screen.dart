@@ -21,7 +21,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with RequestRunner {
   Future<void> _requestUnpair(String id) async {
     final accepted = await confirm(
-      'Request to unpair? Your Space stays open until your partner approves.',
+      'Request to unpair? Your Space closes when your partner approves. '
+      'Without an answer, you can leave on your own after 14 days.',
       action: 'Request',
       style: CherryMilk.destructive(context),
     );
@@ -42,24 +43,137 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (mounted) context.go('/');
   }
 
-  Future<void> _resolveUnpair(String pair, String request, String action) =>
-      run(() async {
-        if (action == 'approve' &&
-            !await confirm(
-              'Confirm unpairing? Both members will lose access to this Space.',
-              action: 'Unpair',
-              style: CherryMilk.destructive(context),
-            )) {
-          return;
-        }
-        if (!mounted) return;
-        await ref
-            .read(authenticatedDioProvider)
-            .post<void>('/pairing/$pair/unpair/$request/$action');
-        if (!mounted) return;
-        ref.invalidate(pairingProvider);
-        if (action == 'approve') context.go('/');
-      });
+  Future<void> _deleteAccount() async {
+    final accepted = await confirm(
+      'Delete your account? You will be signed out. Sign in within 30 days to '
+      'keep it. After that, your name and sign-in details are erased for good. '
+      'Shared memories stay with your partner.',
+      action: 'Delete',
+      style: CherryMilk.destructive(context),
+    );
+    if (!accepted || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final dates = MaterialLocalizations.of(context);
+    await run(() async {
+      final controller = ref.read(authenticationControllerProvider.notifier);
+      final reply = await ref
+          .read(authenticatedDioProvider)
+          .delete<Map<String, dynamic>>('/auth/account');
+      final after = DateTime.parse(reply.data!['eraseAfter'] as String);
+      await controller.clear();
+      if (mounted) context.go('/');
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 10),
+          content: Text(
+            'Your account will be deleted on '
+            '${dates.formatShortDate(after.toLocal())}. '
+            'Sign in before then to keep it.',
+          ),
+        ),
+      );
+    });
+  }
+
+  /// Cancels a request, or closes the Space for both after the [question].
+  Future<void> _resolveUnpair(
+    String pair,
+    String path, {
+    String? question,
+  }) async {
+    if (question != null &&
+        !await confirm(
+          question,
+          action: path.endsWith('approve') ? 'Unpair' : 'Leave',
+          style: CherryMilk.destructive(context),
+        )) {
+      return;
+    }
+    if (!mounted) return;
+    await run(() async {
+      await ref
+          .read(authenticatedDioProvider)
+          .post<void>('/pairing/$pair/$path');
+      if (!mounted) return;
+      ref.invalidate(pairingProvider);
+      if (question != null) context.go('/');
+    });
+  }
+
+  List<Widget> _unpairing(BuildContext context, Map<String, dynamic> pair) {
+    final id = pair['id'] as String;
+    final request = pair['unpair_id'] as String?;
+    Widget leave(String path, String question) => _Row(
+      icon: Icons.link_off_rounded,
+      label: 'Leave Space',
+      destructive: true,
+      onTap: busy ? null : () => _resolveUnpair(id, path, question: question),
+    );
+    if (pair['partner_erased'] == true) {
+      return [
+        leave(
+          'unpair',
+          'Leave this Space? Your partner deleted their account, so you will '
+              'not be able to come back.',
+        ),
+      ];
+    }
+    if (request == null) {
+      return [
+        _Row(
+          icon: Icons.link_off_rounded,
+          label: 'Request to unpair',
+          destructive: true,
+          onTap: busy ? null : () => _requestUnpair(id),
+        ),
+      ];
+    }
+    final date = DateTime.parse(pair['can_leave_at'] as String).toLocal();
+    final from = MaterialLocalizations.of(context).formatShortDate(date);
+    final due = !date.isAfter(DateTime.now());
+    if (pair['requested_by_me'] != true) {
+      return [
+        _Row(
+          icon: Icons.hourglass_empty_rounded,
+          label: due
+              ? 'Your partner asked to unpair and can leave now.'
+              : 'Your partner asked to unpair. They can leave from $from.',
+        ),
+        _Row(
+          icon: Icons.link_off_rounded,
+          label: 'Approve unpairing',
+          destructive: true,
+          onTap: busy
+              ? null
+              : () => _resolveUnpair(
+                  id,
+                  'unpair/$request/approve',
+                  question:
+                      'Confirm unpairing? Both members will lose access to '
+                      'this Space.',
+                ),
+        ),
+      ];
+    }
+    return [
+      _Row(
+        icon: Icons.hourglass_empty_rounded,
+        label: due
+            ? 'Your partner has not approved. You can leave now.'
+            : 'Waiting for your partner to approve. You can leave from $from.',
+      ),
+      if (due)
+        leave(
+          'unpair/$request/leave',
+          'Leave this Space? Both members will lose access to it.',
+        ),
+      _Row(
+        icon: Icons.close_rounded,
+        label: 'Cancel request',
+        onTap: busy ? null : () => _resolveUnpair(id, 'unpair/$request/cancel'),
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -85,9 +199,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   List<Widget> _sections(BuildContext context) {
     final space = ref.watch(spaceProvider).value;
     final pair = ref.watch(pairingProvider).value ?? {};
-    final id = pair['id'];
-    final request = pair['unpair_id'];
-    final mine = pair['requested_by_me'] == true;
     final name = ref.watch(displayNameProvider).value;
     return [
       Row(
@@ -117,39 +228,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           _Row(
             icon: Icons.people_outline_rounded,
             label: 'Members',
-            value: '2 of 2',
+            value: pair['partner_erased'] == true ? '1 of 2' : '2 of 2',
           ),
-          if (id is String && request == null)
-            _Row(
-              icon: Icons.link_off_rounded,
-              label: 'Request to unpair',
-              destructive: true,
-              onTap: busy ? null : () => _requestUnpair(id),
-            )
-          else if (id is String && request is String) ...[
-            _Row(
-              icon: Icons.hourglass_empty_rounded,
-              label: mine
-                  ? 'Waiting for your partner to approve unpairing.'
-                  : 'Your partner requested to unpair.',
-            ),
-            for (final (action, label) in [
-              if (mine)
-                ('cancel', 'Cancel request')
-              else ...[
-                ('reject', 'Reject'),
-                ('approve', 'Approve unpairing'),
-              ],
-            ])
-              _Row(
-                icon: action == 'approve'
-                    ? Icons.link_off_rounded
-                    : Icons.close_rounded,
-                label: label,
-                destructive: action == 'approve',
-                onTap: busy ? null : () => _resolveUnpair(id, request, action),
-              ),
-          ],
+          if (pair['id'] is String) ..._unpairing(context, pair),
         ]),
       ],
       if (ref.watch(signedInProvider)) ...[
@@ -159,6 +240,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             icon: Icons.logout_rounded,
             label: 'Sign out',
             onTap: busy ? null : () => run(_signOut),
+          ),
+          _Row(
+            icon: Icons.delete_outline_rounded,
+            label: 'Delete account',
+            destructive: true,
+            onTap: busy ? null : _deleteAccount,
           ),
         ]),
       ],

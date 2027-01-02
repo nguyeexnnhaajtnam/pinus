@@ -59,7 +59,8 @@ def test_pairing_unpair_and_same_partner_new_space(running_api):
     first = api.post(f"{pair}/unpair", headers=a).json()["unpair_id"]
     assert api.post(f"{pair}/unpair/{first}/approve", headers=a).status_code == 409
     assert api.get(path, headers=b).status_code == 200
-    assert api.post(f"{pair}/unpair/{first}/reject", headers=b).status_code == 200
+    assert api.post(f"{pair}/unpair/{first}/cancel", headers=b).status_code == 409
+    assert api.post(f"{pair}/unpair/{first}/cancel", headers=a).status_code == 200
     second = api.post(f"{pair}/unpair", headers=b).json()["unpair_id"]
     assert api.post(f"{pair}/unpair/{second}/cancel", headers=b).status_code == 200
     third = api.post(f"{pair}/unpair", headers=a).json()["unpair_id"]

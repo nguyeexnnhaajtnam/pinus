@@ -2,6 +2,20 @@
 
 ## Phase 6: release preparation, in progress
 
+### Leaving and account deletion
+
+People can delete their account in Settings, with 30 days to change their mind, and can leave a Space
+14 days after asking when the partner has not approved. Revision `0008` stores both dates.
+[DEC-005](decisions/DEC-005-leaving-and-deletion.md) has the rules.
+
+- 99 backend and 118 Flutter tests passed. Revision `0008` was applied, downgraded, and applied again,
+  and `alembic check` found no drift.
+- On an Android emulator with the live API: requesting, the offer to leave after the wait, cancelling,
+  deleting an account with its email, and keeping it by signing in again.
+- Saving a memory while a pairing ended could deadlock in the database. A test now covers it.
+
+### Security, speed, and packaging
+
 Done without a product decision: a review of security and authorization, measurements, a restore
 rehearsal, a production image, and Android release signing. [Deployment](DEPLOYMENT.md) has the
 steps and timings, and the [security model](SECURITY_MODEL.md#checks-by-threat) lists the checks.

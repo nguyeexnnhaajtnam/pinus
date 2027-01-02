@@ -247,6 +247,7 @@ passwords and verified addresses, so email accounts can no longer sign in.
 | `POST /auth/social/google` | `identityToken` | 200 token pair |
 | `POST /auth/refresh` | `refreshToken` | 200 token pair |
 | `POST /auth/sign-out` | none, bearer token | 204 |
+| `DELETE /auth/account` | none, bearer token | 200 with `eraseAfter` |
 | `GET /me` | none, bearer token | `id`, `display_name`, `active_space_id` |
 
 ```http
@@ -296,7 +297,8 @@ owner's sign-in or recovery for a few minutes to an hour.
 
 Run `python -m app.modules.auth.cleanup` daily from `apps/api`. It deletes pending requests older
 than 24 hours, expired Google token records, and expired sessions. Expired rows are already refused
-without it.
+without it. It also erases accounts 30 days after their deletion was requested, which nothing else
+does. See [DEC-005](decisions/DEC-005-leaving-and-deletion.md).
 
 ## Local setup
 
@@ -384,7 +386,9 @@ is the official image, and its label uses Google Sans.
 - A release signing key. [Without one](DEPLOYMENT.md#android-release), the Android release build is
   unsigned.
 - HTTPS termination and rate limits at the edge.
-- Terms of Service, Privacy Policy, and account deletion, which app stores require.
+- Terms of Service and Privacy Policy, which app stores require. Google Play also asks for a web page
+  where people can request account deletion.
+- Revoking Sign in with Apple tokens when an account is deleted, which needs the Apple developer key.
 - App Store guideline 4.8 on login services. Sign in with Apple is meant to satisfy it, so it must
   work in the submitted build.
 - Account linking, a compromised-password check, and a session list.

@@ -12,6 +12,8 @@ from app.modules.spaces.service import SpaceUnavailable, lock_member_space
 
 INVITE_LIFETIME = timedelta(minutes=15)
 INVITE_LIMIT = 5
+# How long a partner has to answer before the requester can leave alone.
+LEAVE_AFTER = timedelta(days=14)
 
 
 class InvitationRateLimited(Exception):
@@ -38,8 +40,35 @@ async def current(db, actor):
 
 
 async def lock_users(db, *users):
+    # With key_share, saving a memory, which refers to its author, does not wait
+    # for this lock. It would do so while holding the Space that unpairing needs.
     await db.execute(
-        select(User.id).where(User.id.in_(users)).order_by(User.id).with_for_update()
+        select(User.id)
+        .where(User.id.in_(users))
+        .order_by(User.id)
+        .with_for_update(key_share=True)
+    )
+
+
+async def end(db, pair):
+    """Ends a pairing whose users are locked, and closes its Space for both."""
+    now = datetime.now(UTC)
+    if pair.space_id is not None:
+        space = await db.get(Space, pair.space_id, with_for_update=True)
+        space.deleted_at, space.deletion_request_id = now, None
+        await db.execute(
+            update(Membership)
+            .where(Membership.space_id == space.id, Membership.left_at.is_(None))
+            .values(left_at=now, deletion_approved_at=None)
+        )
+    pair.ended_at = now
+    pair.unpair_id = pair.unpair_by = pair.unpair_at = None
+
+
+async def partner_erased(db, pair, actor) -> bool:
+    partner = pair.second_id if actor == pair.first_id else pair.first_id
+    return bool(
+        await db.scalar(select(User.erased_at.is_not(None)).where(User.id == partner))
     )
 
 
@@ -201,24 +230,26 @@ async def unpair(db, actor, pair_id, action, request_id=None):
         if pair.space_id is None:
             if action != "cancel_selection":
                 raise PairingConflict
-            pair.ended_at = datetime.now(UTC)
+            await end(db, pair)
             return pair
-        space, members, _ = await lock_member_space(db, pair.space_id, actor)
+        await lock_member_space(db, pair.space_id, actor)
+        now = datetime.now(UTC)
         if action == "request":
-            if pair.unpair_id is None:
-                pair.unpair_id, pair.unpair_by = uuid4(), actor
+            if await partner_erased(db, pair, actor):
+                # Nobody is left to ask.
+                await end(db, pair)
+            elif pair.unpair_id is None:
+                pair.unpair_id, pair.unpair_by, pair.unpair_at = uuid4(), actor, now
             return pair
         if request_id != pair.unpair_id or request_id is None:
             raise PairingConflict
         is_requester = actor == pair.unpair_by
-        if (action == "cancel") != is_requester:
+        if (action in {"cancel", "leave"}) != is_requester:
             raise PairingConflict
-        if action == "approve":
-            now = datetime.now(UTC)
-            pair.ended_at = space.deleted_at = now
-            space.deletion_request_id = None
-            for member in members:
-                member.left_at = now
-                member.deletion_approved_at = None
-        pair.unpair_id = pair.unpair_by = None
+        if action == "cancel":
+            pair.unpair_id = pair.unpair_by = pair.unpair_at = None
+            return pair
+        if action == "leave" and now < pair.unpair_at + LEAVE_AFTER:
+            raise PairingConflict
+        await end(db, pair)
         return pair
