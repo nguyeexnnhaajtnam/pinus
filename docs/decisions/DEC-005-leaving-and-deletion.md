@@ -23,10 +23,17 @@ unreachable or refused.
 - The Space keeps its two memberships, so no Space with a single member is created. It closes when
   the partner leaves or is erased as well.
 
+## Closed Spaces
+
+Memories, photos, and videos are kept for 14 days after a Space closes, then deleted for good by the
+media cleanup command. The app says so before someone leaves or approves. The emptied Space, its
+memberships, and its pairing remain as records. If the same two people pair again after that, they
+get a new Space at once, because nothing is left to restore. A paid restoration, if it is built, can
+therefore only work within those 14 days.
+
 ## Still open
 
-- Memories, photos, and videos in closed Spaces are kept, although nobody can open them any more. How
-  long to keep them needs a decision, and so does the retention of backups.
+- How long backups are kept.
 - Data export, reporting abuse, and blocking a person from sending another invitation.
 - Apple asks apps to revoke its sign-in tokens when an account is deleted. That needs the Apple
   developer key, so it is not implemented.

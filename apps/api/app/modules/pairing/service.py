@@ -14,6 +14,8 @@ INVITE_LIFETIME = timedelta(minutes=15)
 INVITE_LIMIT = 5
 # How long a partner has to answer before the requester can leave alone.
 LEAVE_AFTER = timedelta(days=14)
+# How long the memories of a closed Space are kept before they are deleted.
+KEEP_CLOSED = timedelta(days=14)
 
 
 class InvitationRateLimited(Exception):
@@ -125,13 +127,14 @@ async def revoke(db, actor, invite_id):
 
 
 async def historical(db, pair):
+    """The pair's closed Spaces whose memories have not been deleted yet."""
     return list(
         await db.scalars(
             select(Pairing.space_id)
             .where(
                 Pairing.first_id == pair.first_id,
                 Pairing.second_id == pair.second_id,
-                Pairing.ended_at.is_not(None),
+                Pairing.ended_at > datetime.now(UTC) - KEEP_CLOSED,
                 Pairing.space_id.is_not(None),
             )
             .order_by(Pairing.ended_at.desc(), Pairing.id)

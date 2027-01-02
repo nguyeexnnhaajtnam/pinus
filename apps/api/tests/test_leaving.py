@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from test_email_accounts import (
     PASSWORD,
@@ -20,13 +20,17 @@ from test_email_accounts import (
     login,
 )
 from test_phase2_integration import actors, database
-from test_phase3_integration import shared_space
+from test_phase3_integration import end_pair, shared_space
 
 from app.modules.auth.cleanup import cleanup
 from app.modules.auth.models import AccountEmail, ActionToken, Identity, Session
+from app.modules.content.models import Memory
+from app.modules.media.cleanup import purge_closed
+from app.modules.media.models import MediaAsset
+from app.modules.media.storage import StorageUnavailable
 from app.modules.pairing.models import Pairing, PairInvitation
 from app.modules.pairing.service import lock_users
-from app.modules.spaces.models import Membership, User
+from app.modules.spaces.models import Membership, Space, User
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("PINUS_TEST_DATABASE_URL"), reason="requires disposable PostgreSQL"
@@ -251,3 +255,97 @@ def test_erasing_ends_an_unopened_pairing_and_invitations(running_api):
     assert reply.status_code == 404
     erase(person)
     assert count(PairInvitation, PairInvitation.inviter_id == person) == 0
+
+
+class StorageDouble:
+    def __init__(self):
+        self.fail = False
+        self.deleted = []
+
+    def delete(self, key):
+        if self.fail:
+            raise StorageUnavailable
+        self.deleted.append(key)
+
+
+def closed_space(running_api, age):
+    """A pair whose Space, holding one photo, one note, and one upload, closed."""
+    api, root, (user, a), (_, b), _ = shared_space(running_api)
+    space = UUID(root.split("/")[-1])
+    now = datetime.now(UTC)
+
+    async def fill(db):
+        async with db.begin():
+            photo = Memory(space_id=space, author_id=user)
+            db.add_all([photo, Memory(space_id=space, author_id=user, body="Note")])
+            await db.flush()
+            details = {
+                "space_id": space,
+                "uploaded_by": user,
+                "declared_mime": "image/png",
+                "declared_size": 1,
+                "expires_at": now + timedelta(hours=1),
+            }
+            attached = MediaAsset(
+                **details,
+                memory_id=photo.id,
+                ready_at=now,
+                size=1,
+                width=1,
+                height=1,
+                sort_order=0,
+            )
+            db.add_all([attached, MediaAsset(**details)])
+            await db.flush()
+            return attached.id
+
+    photo = database(fill)
+    end_pair(api, a, b)
+    change(Space, Space.id == space, deleted_at=now - age)
+    change(Pairing, Pairing.space_id == space, ended_at=now - age)
+    return api, a, b, space, photo
+
+
+def kept(space):
+    return tuple(
+        read(select(func.count()).select_from(model).where(model.space_id == space))
+        for model in (Memory, MediaAsset)
+    )
+
+
+def run_purge(storage):
+    async def run(db):
+        return await purge_closed(
+            async_sessionmaker(db.bind), storage, now=datetime.now(UTC)
+        )
+
+    return database(run)
+
+
+def test_closed_spaces_are_emptied_after_two_weeks(running_api):
+    recent = closed_space(running_api, timedelta(days=13, hours=23))
+    due = closed_space(running_api, timedelta(days=14))
+    _, active, *_ = shared_space(running_api)
+    storage = StorageDouble()
+    # Nothing is forgotten when a file cannot be deleted.
+    storage.fail = True
+    assert run_purge(storage)[1] >= 1
+    assert kept(due[3]) == (2, 2)
+
+    storage.fail = False
+    assert run_purge(storage)[1] == 0
+    assert kept(due[3]) == (0, 0)
+    assert f"validated/{due[4]}/original" in storage.deleted
+    assert f"validated/{due[4]}/thumbnail.jpg" in storage.deleted
+    assert kept(recent[3]) == (2, 2)
+    assert not any(str(recent[4]) in key for key in storage.deleted)
+    assert (
+        read(select(Space.deleted_at).where(Space.id == UUID(active.split("/")[-1])))
+        is None
+    )
+
+    # A pair is asked about an old Space only while its memories still exist.
+    api, a, b, *_ = recent
+    assert pair_up(api, a, b)["state"] == "SPACE_SELECTION_REQUIRED"
+    api, a, b, *_ = due
+    assert pair_up(api, a, b)["state"] == "ACTIVE"

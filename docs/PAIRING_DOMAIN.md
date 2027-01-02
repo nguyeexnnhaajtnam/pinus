@@ -81,7 +81,8 @@ rejects a second active pairing for either user, including one still waiting for
 has no memberships to check. The upgrade stops without changing data if such pairings already
 exist. Deferred checks require each live Space to match exactly
 its Pairing's two members. Selection and unpair approval serialize with these locks. Historical
-eligibility exposes only Space IDs for the exact two mutually consenting users. Restoration
+eligibility exposes only Space IDs for the exact two mutually consenting users, and only for the 14
+days before a closed Space is emptied. Restoration
 fails closed until server-verified entitlement and billing are defined. Pending approval keeps
 the Space active. Issued media URLs can remain usable for up to 120 seconds after unpairing.
 

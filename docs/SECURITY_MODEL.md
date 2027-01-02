@@ -56,8 +56,8 @@ left out.
 
 Unpairing marks the Space as deleted and closes both memberships while retaining stored records.
 Account deletion erases who a person was after 30 days and
-keeps shared memories, as set out in [DEC-005](decisions/DEC-005-leaving-and-deletion.md). Purging
-closed Spaces and long-term retention remain unresolved.
+keeps shared memories, as set out in [DEC-005](decisions/DEC-005-leaving-and-deletion.md). Memories
+and files in a closed Space are deleted after 14 days. How long backups are kept is unresolved.
 
 ## Phase 3 private media
 
@@ -76,8 +76,9 @@ reservation unpublished. Configure bucket privacy independently of the API.
 
 Private signed GETs expire after two minutes. Membership revocation or tombstoning blocks new
 authorizations, and issued links can remain usable until expiration. The cleanup command uses
-retryable database claims, preserves attached and historically attached objects, and removes
-expired staging and abandoned validated copies. Configure a storage-side expiry rule for the
+retryable database claims, preserves attached and historically attached objects while their Space is
+open, and removes expired staging and abandoned validated copies. It empties Spaces 14 days after
+they close. Configure a storage-side expiry rule for the
 `staging/` prefix as a backstop for late uploads. Keep the `validated/` prefix outside that rule.
 
 Completing an upload holds no lock on the Space while the file is processed. Membership is checked

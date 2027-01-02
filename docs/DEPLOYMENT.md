@@ -54,7 +54,8 @@ Run both with the same image and settings:
 - `python -m app.modules.auth.cleanup` daily: old pending requests, token records, and sessions. It
   also erases accounts whose 30 days are over, so deletion stops working if this job stops.
 - `python -m app.modules.media.cleanup` hourly: temporary copies of every upload, and uploads
-  that were never used. It exits with an error
+  that were never used. It also deletes the memories and files of Spaces that closed 14 days ago, for
+  good. It exits with an error
   if any removal failed, and can be run again.
 
 Also expire objects under `staging/` after a day in the bucket's own rules. Never expire
@@ -137,8 +138,7 @@ device transfer leave the app's data out, so people sign in again on a new phone
 
 ## Decisions before release
 
-- How long to keep memories in closed Spaces, and backups, which still hold erased accounts until they
-  expire. Restoring one brings back accounts erased since, which then have to
+- How long to keep backups, which still hold erased accounts and emptied Spaces until they expire. Restoring one brings back accounts erased since, which then have to
   be erased again.
 - Data export, and how abuse is reported. [DEC-005](decisions/DEC-005-leaving-and-deletion.md) covers deletion
   and leaving.
